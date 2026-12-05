@@ -54,7 +54,7 @@
                 android:backgroundTint="@color/btn_primary"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:text="高级感染体 (21步)"
+                android:text="高级感染体"
                 android:textColor="#FFFFFF"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -68,7 +68,7 @@
                 android:backgroundTint="#E2E8F0"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:text="普通感染体 (15步)"
+                android:text="普通感染体"
                 android:textColor="#334155"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -109,6 +109,20 @@
                 android:text="2. 授予悬浮窗显示权限"
                 android:textColor="#FFFFFF" />
         </LinearLayout>
+
+        <!-- 使用前必看弹窗入口（位于一和二之间） -->
+        <Button
+            android:id="@+id/btnMustRead"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="#DC2626"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="⚠ 使用前必看！！（点击查看）"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
 
         <!-- 二、全局策略开关卡片 -->
         <LinearLayout

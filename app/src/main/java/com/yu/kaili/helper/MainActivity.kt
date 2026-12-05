@@ -24,6 +24,7 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 
@@ -118,6 +119,21 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
 
+        findViewById<Button>(R.id.btnMustRead).setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle("使用前必看！！")
+                .setMessage(
+                    "1、本APP基于脚本运行，不可避免的处于灰色地带。此APP仅限于交流使用，严禁各种商业行为，严禁在各大平台传播和讨论本APP，严禁在任何官方渠道提及本产品，如果因为本产品和相关内容导致了您的各种损失请您自行承担\n\n" +
+                    "2、必须！！必须！！提前在编队内设置一个凯莉头像的编队，程序就是选取这个凯莉编队发车的\n\n" +
+                    "3、程序无法自动选择高级感染体等级！！！请提前设置好默认打的难度，国战期间降低等级避免灵车\n\n" +
+                    "4、以作者所在48服星宿团的国战期间开车人数和跟车人数基准是单凯莉挂机24小时7500体力。6队列估计24小时能刷58000体力\n\n" +
+                    "5、其中单凯莉刷鸡腿速率只取决于上车速度：如果每次1分钟就能满，均值1小时30只540体力，如果每次满不了需要等三分钟，那就是1小时15只270体（前提是凯莉和凯都是五星，不会有人不是五星吧）。\n\n" +
+                    "6、本APP一切解释权归：48服 799 所有，如有问题可以游戏内私信或者微信找我"
+                )
+                .setPositiveButton("我知道了", null)
+                .show()
+        }
+
         btnOverlay.setOnClickListener {
             if (!Settings.canDrawOverlays(this)) {
                 startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
@@ -154,14 +170,14 @@ class MainActivity : AppCompatActivity() {
             if (isNormalMode) {
                 isNormalMode = false
                 refreshModeUi()
-                appendLog("[切换模式] 已切换至：高级感染体 (21步)")
+                appendLog("[切换模式] 已切换至：高级感染体")
             }
         }
         btnModeNormal.setOnClickListener {
             if (!isNormalMode) {
                 isNormalMode = true
                 refreshModeUi()
-                appendLog("[切换模式] 已切换至：普通感染体 (15步，6/7限制15次重选)")
+                appendLog("[切换模式] 已切换至：普通感染体")
             }
         }
         updateModeButtonsStyle()
