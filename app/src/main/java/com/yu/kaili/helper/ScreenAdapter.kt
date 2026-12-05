@@ -4,12 +4,6 @@ import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/**
- * 跨设备分辨率与比例自适应换算器：
- * - 基准：16:9 竖屏 (1440 x 2560)
- * - 主流全面屏手机 (19.5:9 / 20:9 / 21:9)：按宽度缩放，上下按锚点(顶/中/底)对齐
- * - 平板 (16:10 / 4:3)：按高度缩放，左右按锚点(左/中/右)对齐
- */
 enum class AnchorH { LEFT, CENTER, RIGHT }
 enum class AnchorV { TOP, CENTER, BOTTOM }
 
@@ -21,9 +15,6 @@ object ScreenAdapter {
         return min(screenW.toDouble() / BASE_W, screenH.toDouble() / BASE_H)
     }
 
-    /**
-     * 将 16:9 基准百分比 ROI ("x1% y1% x2% y2%") 换算到当前设备的实际像素矩形 [x, y, w, h]
-     */
     fun mapPercentRect(
         limitStr: String?,
         screenW: Int,
@@ -47,7 +38,6 @@ object ScreenAdapter {
         val extraX = (screenW - refW).coerceAtLeast(0.0)
         val extraY = (screenH - refH).coerceAtLeast(0.0)
 
-        // 若屏幕比例偏离 16:9（如 20:9 手机或 16:10 平板），自动额外放宽边界以兼容异形屏/状态栏差异
         val aspectRatio = screenH.toDouble() / screenW.toDouble().coerceAtLeast(1.0)
         val isNon16x9 = abs(aspectRatio - (16.0 / 9.0)) > 0.08
         val expand = if (isNon16x9) baseExpandPercent + 1.5 else baseExpandPercent

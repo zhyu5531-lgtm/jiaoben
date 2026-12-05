@@ -3,6 +3,8 @@ package com.yu.kaili.helper
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
@@ -23,9 +25,12 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var btnModeAdvanced: Button
+    private lateinit var btnModeNormal: Button
     private lateinit var btnAccessibility: Button
     private lateinit var btnOverlay: Button
     private lateinit var tvLog: TextView
@@ -34,7 +39,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var swEatDrumstick: Switch
     private lateinit var swRandomOffset: Switch
 
-    // 实时步骤编辑器控件（支持展开/收起）
     private lateinit var btnToggleEditor: Button
     private lateinit var layoutEditorContent: LinearLayout
     private lateinit var spStepSelector: Spinner
@@ -46,6 +50,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var etStepRoi: EditText
     private var stepList: List<StepConfig> = emptyList()
     private var isEditorExpanded = false
+    private var isNormalMode = false
 
     private val projectionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -69,6 +74,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        btnModeAdvanced = findViewById(R.id.btnModeAdvanced)
+        btnModeNormal = findViewById(R.id.btnModeNormal)
         btnAccessibility = findViewById(R.id.btnAccessibility)
         btnOverlay = findViewById(R.id.btnOverlay)
         tvLog = findViewById(R.id.tvLog)
@@ -101,6 +108,7 @@ class MainActivity : AppCompatActivity() {
             false
         }
 
+        setupModeSwitcher()
         setupGlobalSwitchSync()
         setupStepEditor()
 
@@ -139,6 +147,49 @@ class MainActivity : AppCompatActivity() {
         ScreenCaptureService.logListener = { msg -> appendLog(msg) }
     }
 
+    private fun setupModeSwitcher() {
+        btnModeAdvanced.setOnClickListener {
+            if (isNormalMode) {
+                isNormalMode = false
+                refreshModeUi()
+                appendLog("[切换模式] 已切换至：高级感染体 (21步)")
+            }
+        }
+        btnModeNormal.setOnClickListener {
+            if (!isNormalMode) {
+                isNormalMode = true
+                refreshModeUi()
+                appendLog("[切换模式] 已切换至：普通感染体 (15步，6/7限制15次重选)")
+            }
+        }
+        updateModeButtonsStyle()
+    }
+
+    private fun updateModeButtonsStyle() {
+        val activeBg = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.btn_primary))
+        val inactiveBg = ColorStateList.valueOf(Color.parseColor("#E2E8F0"))
+        val activeText = Color.WHITE
+        val inactiveText = Color.parseColor("#334155")
+
+        if (!isNormalMode) {
+            btnModeAdvanced.backgroundTintList = activeBg
+            btnModeAdvanced.setTextColor(activeText)
+            btnModeNormal.backgroundTintList = inactiveBg
+            btnModeNormal.setTextColor(inactiveText)
+        } else {
+            btnModeNormal.backgroundTintList = activeBg
+            btnModeNormal.setTextColor(activeText)
+            btnModeAdvanced.backgroundTintList = inactiveBg
+            btnModeAdvanced.setTextColor(inactiveText)
+        }
+    }
+
+    private fun refreshModeUi() {
+        updateModeButtonsStyle()
+        syncCurrentConfig()
+        reloadStepSpinner()
+    }
+
     private fun setupGlobalSwitchSync() {
         val listener = CompoundButton.OnCheckedChangeListener { _, _ ->
             syncCurrentConfig()
@@ -153,6 +204,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun syncCurrentConfig() {
         ScreenCaptureService.currentConfig = BotConfig(
+            isNormalMode = isNormalMode,
             queueMax6 = swQueue6.isChecked,
             fullQueue = swFullQueue.isChecked,
             eatDrumstick = swEatDrumstick.isChecked,
@@ -162,45 +214,45 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateStepModeHint(stepNum: Int) {
         val cfg = ScreenCaptureService.currentConfig
-        val hint = when (stepNum) {
-            1 -> "联动状态：全设备识图点击放大镜图标（自动适配手机/平板/模拟器）"
-            6 -> if (cfg.queueMax6) {
-                "联动状态：已开【队列上限为6】，挂机时跳过本步（单步测仍可用）"
-            } else {
-                "联动状态：正常启用，识别【行军队列】弹窗并关闭返回"
+        val modeTag = if (cfg.isNormalMode) "普通感染体" else "高级感染体"
+        val hint = if (cfg.isNormalMode) {
+            when (stepNum) {
+                1 -> "[$modeTag] 全设备识图点击放大镜图标"
+                5 -> if (cfg.queueMax6) "[$modeTag] 已开【队列上限为6】，挂机时跳过本步" else "[$modeTag] 识别【行军队列】弹窗并关闭返回"
+                6 -> if (cfg.fullQueue) "[$modeTag] 满队列滚动发车，挂机时跳过选凯莉" else "[$modeTag] 省体力用凯莉，正常选择凯莉队伍"
+                7 -> if (cfg.fullQueue) "[$modeTag] 满队列滚动发车 → 跳过凯莉头像，直接识别出征" else "[$modeTag] 省体力用凯莉 → 校验头像(满15次返回重启)"
+                in 8..10 -> if (!cfg.eatDrumstick) "[$modeTag] 日常清体力模式，挂机时跳过步骤 08-10" else "[$modeTag] 自动补体力已开启，补完自动再出征"
+                else -> "[$modeTag] 修改参数后点保存即实时生效"
             }
-            7 -> if (cfg.fullQueue) {
-                "联动状态：满队列滚动发车模式，挂机时跳过选凯莉"
-            } else {
-                "联动状态：省体力用凯莉模式，正常执行选择凯莉队伍"
-            }
-            8, 14 -> if (cfg.fullQueue) {
-                "联动状态：满队列滚动发车 → 挂机与单步测均跳过凯莉头像，直接识别出征"
-            } else {
-                "联动状态：省体力用凯莉 → 挂机与单步测均先校验凯莉头像，再点击出征"
-            }
-            in 11..16 -> if (!cfg.eatDrumstick) {
-                "联动状态：日常清体力模式，挂机时跳过步骤 11-16（单步测仍可用）"
-            } else {
-                "联动状态：自动补体力已开启，正常执行啃鸡腿流程"
-            }
-            else -> if (cfg.fullQueue) {
-                "当前全局模式：满队列滚动发车（修改参数后点保存即实时生效）"
-            } else {
-                "当前全局模式：省体力用凯莉（修改参数后点保存即实时生效）"
+        } else {
+            when (stepNum) {
+                1 -> "[$modeTag] 全设备识图点击放大镜图标"
+                6 -> if (cfg.queueMax6) "[$modeTag] 已开【队列上限为6】，挂机时跳过本步" else "[$modeTag] 识别【行军队列】弹窗并关闭返回"
+                7 -> if (cfg.fullQueue) "[$modeTag] 满队列滚动发车，挂机时跳过选凯莉" else "[$modeTag] 省体力用凯莉，正常选择凯莉队伍"
+                8, 14 -> if (cfg.fullQueue) "[$modeTag] 满队列滚动发车 → 跳过凯莉头像，直接识别出征" else "[$modeTag] 省体力用凯莉 → 校验凯莉头像(满10次重启)"
+                in 11..16 -> if (!cfg.eatDrumstick) "[$modeTag] 日常清体力模式，挂机时跳过步骤 11-16" else "[$modeTag] 自动补体力已开启，正常执行啃鸡腿"
+                else -> "[$modeTag] 修改参数后点保存即实时生效"
             }
         }
         tvStepModeHint.text = hint
     }
 
-    private fun setupStepEditor() {
-        stepList = StepConfigManager.loadAll(this)
+    private fun reloadStepSpinner() {
+        stepList = StepConfigManager.loadAll(this, isNormalMode)
         val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, stepList.map { it.name })
         spStepSelector.adapter = adapter
-        spStepSelector.setSelection(0) // 默认定位到 01 点击放大镜方便立刻验证新模板
+        spStepSelector.setSelection(0)
+        StepConfigManager.selectedTestStep = stepList[0].stepNum
+        bindStepToEditor(stepList[0])
+        updateStepModeHint(stepList[0].stepNum)
+    }
+
+    private fun setupStepEditor() {
+        reloadStepSpinner()
 
         spStepSelector.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (position !in stepList.indices) return
                 val sc = stepList[position]
                 StepConfigManager.selectedTestStep = sc.stepNum
                 bindStepToEditor(sc)
@@ -211,6 +263,7 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnSaveStep).setOnClickListener {
             val pos = spStepSelector.selectedItemPosition
+            if (pos !in stepList.indices) return@setOnClickListener
             val cur = stepList[pos]
             val updated = cur.copy(
                 enabled = swStepEnabled.isChecked,
@@ -219,19 +272,21 @@ class MainActivity : AppCompatActivity() {
                 keyword = etStepKeyword.text.toString().trim(),
                 roi = etStepRoi.text.toString().trim()
             )
-            StepConfigManager.saveStep(this, updated)
-            stepList = StepConfigManager.loadAll(this)
-            appendLog("[已保存] ${updated.name}: 等待=${updated.preDelaySec}s, 阈值=${updated.threshold}, 启用=${updated.enabled}")
+            StepConfigManager.saveStep(this, updated, isNormalMode)
+            stepList = StepConfigManager.loadAll(this, isNormalMode)
+            val tag = if (isNormalMode) "普通" else "高级"
+            appendLog("[已保存-$tag] ${updated.name}: 等待=${updated.preDelaySec}s, 阈值=${updated.threshold}")
             Toast.makeText(this, "已即时生效（无需重启或重编译）", Toast.LENGTH_SHORT).show()
         }
 
         findViewById<Button>(R.id.btnResetSteps).setOnClickListener {
-            stepList = StepConfigManager.resetAll(this)
-            val cur = stepList[spStepSelector.selectedItemPosition]
-            bindStepToEditor(cur)
-            updateStepModeHint(cur.stepNum)
-            appendLog("[重置] 已恢复全部 21 步默认参数")
-            Toast.makeText(this, "已恢复默认参数", Toast.LENGTH_SHORT).show()
+            stepList = StepConfigManager.resetMode(this, isNormalMode)
+            val pos = spStepSelector.selectedItemPosition.coerceIn(0, stepList.lastIndex)
+            bindStepToEditor(stepList[pos])
+            updateStepModeHint(stepList[pos].stepNum)
+            val tag = if (isNormalMode) "普通感染体" else "高级感染体"
+            appendLog("[重置] 已恢复【$tag】默认参数")
+            Toast.makeText(this, "已恢复当前模式默认参数", Toast.LENGTH_SHORT).show()
         }
     }
 

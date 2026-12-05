@@ -10,14 +10,69 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <TextView
+        <!-- 顶部标题 + 9999 鸡腿图标 -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:text="@string/main_title"
-            android:textColor="@color/text_primary"
-            android:textSize="21sp"
-            android:textStyle="bold" />
+            android:layout_marginBottom="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="10dp"
+                android:contentDescription="@string/app_name"
+                android:scaleType="centerCrop"
+                android:src="@drawable/ic_app_logo" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/main_title"
+                android:textColor="@color/text_primary"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- 顶部脚本模式切换：高级感染体 / 普通感染体 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_card"
+            android:elevation="2dp"
+            android:orientation="horizontal"
+            android:padding="6dp">
+
+            <Button
+                android:id="@+id/btnModeAdvanced"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/btn_primary"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="高级感染体 (21步)"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnModeNormal"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:backgroundTint="#E2E8F0"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="普通感染体 (15步)"
+                android:textColor="#334155"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <!-- 一、权限卡片 -->
         <LinearLayout
@@ -79,7 +134,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:checked="false"
-                android:text="队列上限为 6（跳过步骤 06 判定队列）"
+                android:text="队列上限为 6（跳过判定队列步骤）"
                 android:textSize="13sp" />
 
             <Switch
@@ -110,7 +165,7 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
-        <!-- 三、实时步骤编辑与测试（默认收起，保持主界面整洁） -->
+        <!-- 三、实时步骤编辑与测试（默认收起） -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -174,7 +229,7 @@
                     android:layout_marginTop="4dp"
                     android:background="#EEF2FF"
                     android:padding="6dp"
-                    android:text="当前模式：省体力用凯莉"
+                    android:text="当前模式：高级感染体 · 省体力用凯莉"
                     android:textColor="#1D4ED8"
                     android:textSize="12sp" />
 
@@ -292,7 +347,7 @@
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
                         android:backgroundTint="#64748B"
-                        android:text="恢复全部默认"
+                        android:text="恢复当前模式默认"
                         android:textColor="#FFFFFF"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -321,7 +376,7 @@
             android:fontFamily="monospace"
             android:padding="10dp"
             android:scrollbars="vertical"
-            android:text="[就绪] 开炮感染体助手已启动。&#10;"
+            android:text="[就绪] 开炮感染体助手已启动（支持高级/普通感染体双模式）。&#10;"
             android:textColor="@color/log_text"
             android:textSize="11sp" />
     </LinearLayout>
