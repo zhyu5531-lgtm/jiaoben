@@ -33,7 +33,7 @@ object ScreenAdapter {
         baseExpandPercent: Double = 1.5
     ): IntArray {
         if (limitStr.isNullOrBlank()) return intArrayOf(0, 0, screenW, screenH)
-        val parts = limitStr.trim().split(Regex("\s+"))
+        val parts = limitStr.trim().split(Regex("\\s+"))
         if (parts.size < 4) return intArrayOf(0, 0, screenW, screenH)
 
         val p0 = parts[0].replace("%", "").toDoubleOrNull() ?: 0.0
