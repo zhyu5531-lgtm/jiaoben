@@ -22,7 +22,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnOverlay: Button
     private lateinit var tvLog: TextView
     private lateinit var swQueue6: Switch
-    private lateinit var swSaveStamina: Switch
+    private lateinit var swFullQueue: Switch
+    private lateinit var swEatDrumstick: Switch
     private lateinit var swRandomOffset: Switch
     private lateinit var etThreshold: EditText
 
@@ -52,7 +53,8 @@ class MainActivity : AppCompatActivity() {
         btnOverlay = findViewById(R.id.btnOverlay)
         tvLog = findViewById(R.id.tvLog)
         swQueue6 = findViewById(R.id.swQueue6)
-        swSaveStamina = findViewById(R.id.swSaveStamina)
+        swFullQueue = findViewById(R.id.swFullQueue)
+        swEatDrumstick = findViewById(R.id.swEatDrumstick)
         swRandomOffset = findViewById(R.id.swRandomOffset)
         etThreshold = findViewById(R.id.etThreshold)
 
@@ -85,7 +87,8 @@ class MainActivity : AppCompatActivity() {
             val thresh = etThreshold.text.toString().toDoubleOrNull() ?: 0.82
             ScreenCaptureService.currentConfig = BotConfig(
                 queueMax6 = swQueue6.isChecked,
-                saveStamina = swSaveStamina.isChecked,
+                fullQueue = swFullQueue.isChecked,
+                eatDrumstick = swEatDrumstick.isChecked,
                 randomOffset = swRandomOffset.isChecked,
                 threshold = thresh.coerceIn(0.60, 0.96)
             )
