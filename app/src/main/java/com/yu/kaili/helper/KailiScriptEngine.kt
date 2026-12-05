@@ -181,7 +181,7 @@ class KailiScriptEngine(
             2 -> testImgPair(bmp, "step02_点击高级感染体_cond.jpg", "step02_点击高级感染体_click.jpg", sc, config, AnchorH.CENTER, AnchorV.CENTER)
             3 -> testOcrOnly(bmp, sc, config, AnchorH.CENTER, AnchorV.BOTTOM)
             4 -> {
-                val mImg = matcher.findTemplateDetailed(bmp, "step04_集结感染体_cond.png", 1440, "13.3% 27.5% 86.7% 44.6%", sc.threshold, AnchorH.CENTER, AnchorV.CENTER)
+                val mImg = matcher.findTemplateDetailed(bmp, "step04_集结感染体_cond.png", 1440, sc.roi.ifBlank { "30% 20% 70% 50%" }, sc.threshold, AnchorH.CENTER, AnchorV.CENTER)
                 val mTxt = ocr.findTextInRegion(bmp, sc.keyword.ifBlank { "集结" }, sc.roi, AnchorH.CENTER, AnchorV.CENTER)
                 val sStr = String.format(Locale.US, "%.2f", mImg?.score ?: 0.0)
                 if (mImg != null && mImg.matched && mTxt != null) {
@@ -572,7 +572,7 @@ class KailiScriptEngine(
         if (s4.enabled) {
             waitBeforeStep(s4.preDelaySec, config)
             val bmp4 = screenProvider()
-            if (bmp4 != null && matcher.findTemplate(bmp4, "step04_集结感染体_cond.png", 1440, "13.3% 27.5% 86.7% 44.6%", s4.threshold, AnchorH.CENTER, AnchorV.CENTER) != null) {
+            if (bmp4 != null && matcher.findTemplate(bmp4, "step04_集结感染体_cond.png", 1440, s4.roi.ifBlank { "30% 20% 70% 50%" }, s4.threshold, AnchorH.CENTER, AnchorV.CENTER) != null) {
                 val match4 = ocr.findTextInRegion(bmp4, s4.keyword.ifBlank { "集结" }, s4.roi, AnchorH.CENTER, AnchorV.CENTER)
                 if (match4 != null) {
                     statusCallback("${s4.name} (${match4.matchedText})", successMarchCount)

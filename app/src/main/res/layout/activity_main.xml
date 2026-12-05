@@ -215,6 +215,24 @@
                     android:textStyle="bold" />
 
                 <Button
+                    android:id="@+id/btnFloatEditor"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="6dp"
+                    android:backgroundTint="@color/btn_primary"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minHeight="0dp"
+                    android:minWidth="74dp"
+                    android:paddingLeft="10dp"
+                    android:paddingTop="0dp"
+                    android:paddingRight="10dp"
+                    android:paddingBottom="0dp"
+                    android:text="编辑悬浮窗"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12sp" />
+
+                <Button
                     android:id="@+id/btnToggleEditor"
                     android:layout_width="wrap_content"
                     android:layout_height="34dp"

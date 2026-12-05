@@ -105,6 +105,21 @@ class MainActivity : AppCompatActivity() {
         btnToggleEditor.setOnClickListener(toggleAction)
         findViewById<View>(R.id.layoutEditorHeader).setOnClickListener(toggleAction)
 
+        findViewById<Button>(R.id.btnFloatEditor).setOnClickListener {
+            if (!Settings.canDrawOverlays(this)) {
+                Toast.makeText(this, "请先点击第2步授予悬浮窗权限！", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val svc = ScreenCaptureService.instance
+            if (svc == null) {
+                Toast.makeText(this, "请先点击下方【3. 启动录屏与悬浮控制窗】后再打开编辑悬浮窗", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+            syncCurrentConfig()
+            val opened = svc.toggleEditorOverlay()
+            Toast.makeText(this, if (opened) "已打开步骤编辑悬浮窗" else "已关闭步骤编辑悬浮窗", Toast.LENGTH_SHORT).show()
+        }
+
         tvLog.movementMethod = ScrollingMovementMethod()
         tvLog.setOnTouchListener { v, _ ->
             v.parent.requestDisallowInterceptTouchEvent(true)

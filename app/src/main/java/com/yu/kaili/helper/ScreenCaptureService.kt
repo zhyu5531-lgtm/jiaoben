@@ -27,7 +27,9 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.Switch
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -44,6 +46,8 @@ class ScreenCaptureService : Service() {
 
     private var windowManager: WindowManager? = null
     private var overlayView: View? = null
+    private var editorOverlayView: View? = null
+    private var tvEditorResultRef: TextView? = null
     private var engine: KailiScriptEngine? = null
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -52,6 +56,8 @@ class ScreenCaptureService : Service() {
 
     companion object {
         @Volatile
+        var instance: ScreenCaptureService? = null
+        @Volatile
         var currentConfig = BotConfig()
         var logListener: ((String) -> Unit)? = null
     }
@@ -59,6 +65,7 @@ class ScreenCaptureService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        instance = this
         try {
             startForegroundNotification()
             val resultCode = intent?.getIntExtra("RESULT_CODE", Activity.RESULT_CANCELED) ?: Activity.RESULT_CANCELED
@@ -166,6 +173,23 @@ class ScreenCaptureService : Service() {
         }
     }
 
+    private fun computeUnit(): Float {
+        return when {
+            screenWidthPx <= 800 -> (screenWidthPx / 1800f).coerceAtLeast(0.42f)
+            screenWidthPx <= 1150 -> screenWidthPx / 1650f
+            else -> (screenWidthPx / 1450f).coerceAtMost(1.15f)
+        }
+    }
+
+    private fun overlayLayoutFlag(): Int {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        } else {
+            @Suppress("DEPRECATION")
+            WindowManager.LayoutParams.TYPE_PHONE
+        }
+    }
+
     private fun showFloatingOverlay() {
         if (overlayView != null) return
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -177,54 +201,47 @@ class ScreenCaptureService : Service() {
         val view = LayoutInflater.from(themedContext).inflate(R.layout.floating_panel, null)
         val tvStatus = view.findViewById<TextView>(R.id.tvFloatStatus)
         val btnToggle = view.findViewById<Button>(R.id.btnFloatToggle)
-        val btnTest = view.findViewById<Button>(R.id.btnFloatTest)
         val btnClose = view.findViewById<Button>(R.id.btnFloatClose)
 
-        val unit = when {
-            screenWidthPx <= 800 -> (screenWidthPx / 1800f).coerceAtLeast(0.38f)
-            screenWidthPx <= 1150 -> screenWidthPx / 1850f
-            else -> (screenWidthPx / 1550f).coerceAtMost(1.1f)
-        }
+        val unit = computeUnit()
 
-        view.background = makePillBg(Color.parseColor("#660F172A"), 16f * unit)
-        val rootPad = (12 * unit).toInt().coerceAtLeast(5)
+        view.background = makePillBg(Color.parseColor("#660F172A"), 18f * unit)
+        val rootPad = (16 * unit).toInt().coerceAtLeast(8)
         view.setPadding(rootPad, rootPad, rootPad, rootPad)
 
-        tvStatus.setTextSize(TypedValue.COMPLEX_UNIT_PX, (26f * unit).coerceAtLeast(12f))
-        tvStatus.maxWidth = (360 * unit).toInt().coerceAtLeast(160)
+        tvStatus.setTextSize(TypedValue.COMPLEX_UNIT_PX, (32f * unit).coerceAtLeast(14f))
+        tvStatus.maxWidth = (420 * unit).toInt().coerceAtLeast(190)
 
         val btnRow = btnToggle.parent as LinearLayout
         val rowLp = btnRow.layoutParams as LinearLayout.LayoutParams
-        rowLp.topMargin = (8 * unit).toInt().coerceAtLeast(4)
+        rowLp.topMargin = (10 * unit).toInt().coerceAtLeast(6)
         btnRow.layoutParams = rowLp
 
-        val btnRadius = 9f * unit
+        val btnRadius = 11f * unit
         fun styleBtn(btn: Button, colorInt: Int, widthPx: Float, marginStartPx: Float) {
             btn.backgroundTintList = null
             btn.background = makePillBg(colorInt, btnRadius)
-            btn.alpha = 0.85f
+            btn.alpha = 0.88f
             btn.minWidth = 0
             btn.minimumWidth = 0
             btn.minHeight = 0
             btn.minimumHeight = 0
             btn.setPadding(0, 0, 0, 0)
             btn.gravity = Gravity.CENTER
-            btn.setTextSize(TypedValue.COMPLEX_UNIT_PX, (24f * unit).coerceAtLeast(11f))
+            btn.setTextSize(TypedValue.COMPLEX_UNIT_PX, (28f * unit).coerceAtLeast(13f))
             val lp = btn.layoutParams as LinearLayout.LayoutParams
-            lp.width = (widthPx * unit).toInt().coerceAtLeast(44)
-            lp.height = (54 * unit).toInt().coerceAtLeast(26)
+            lp.width = (widthPx * unit).toInt().coerceAtLeast(62)
+            lp.height = (68 * unit).toInt().coerceAtLeast(34)
             lp.marginStart = (marginStartPx * unit).toInt()
             btn.layoutParams = lp
         }
 
         val startColor = ContextCompat.getColor(this, R.color.btn_start)
         val stopColor = ContextCompat.getColor(this, R.color.btn_stop)
-        val testColor = ContextCompat.getColor(this, R.color.btn_test)
         val closeColor = Color.parseColor("#475569")
 
-        styleBtn(btnToggle, startColor, 96f, 0f)
-        styleBtn(btnTest, testColor, 114f, 8f)
-        styleBtn(btnClose, closeColor, 84f, 8f)
+        styleBtn(btnToggle, startColor, 140f, 0f)
+        styleBtn(btnClose, closeColor, 118f, 12f)
 
         engine = KailiScriptEngine(
             context = this,
@@ -233,6 +250,7 @@ class ScreenCaptureService : Service() {
             statusCallback = { stepMsg, marchCount ->
                 mainHandler.post {
                     tvStatus.text = "$stepMsg · 发车${marchCount}"
+                    tvEditorResultRef?.text = stepMsg
                     logListener?.invoke("[发车$marchCount] $stepMsg")
                 }
             }
@@ -255,30 +273,15 @@ class ScreenCaptureService : Service() {
             }
         }
 
-        btnTest.setOnClickListener {
-            val eng = engine ?: return@setOnClickListener
-            val targetStep = StepConfigManager.selectedTestStep
-            val modeTag = if (currentConfig.fullQueue) "全队列" else "省体力"
-            tvStatus.text = "测步${targetStep}($modeTag)..."
-            eng.testSingleStep(targetStep)
-        }
-
         btnClose.setOnClickListener {
             engine?.stop()
             stopSelf()
         }
 
-        val layoutFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-        } else {
-            @Suppress("DEPRECATION")
-            WindowManager.LayoutParams.TYPE_PHONE
-        }
-
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
-            layoutFlag,
+            overlayLayoutFlag(),
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT
         ).apply {
@@ -317,11 +320,198 @@ class ScreenCaptureService : Service() {
         windowManager?.addView(view, params)
     }
 
+    fun toggleEditorOverlay(): Boolean {
+        return if (editorOverlayView != null) {
+            hideEditorOverlay()
+            false
+        } else {
+            showEditorOverlay()
+            true
+        }
+    }
+
+    fun hideEditorOverlay() {
+        mainHandler.post {
+            editorOverlayView?.let { try { windowManager?.removeView(it) } catch (_: Throwable) {} }
+            editorOverlayView = null
+            tvEditorResultRef = null
+        }
+    }
+
+    private fun showEditorOverlay() {
+        mainHandler.post {
+            if (editorOverlayView != null) return@post
+            if (windowManager == null) {
+                windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+            }
+            val themedContext = ContextThemeWrapper(
+                this,
+                com.google.android.material.R.style.Theme_MaterialComponents_Light_NoActionBar
+            )
+            val view = LayoutInflater.from(themedContext).inflate(R.layout.floating_editor, null)
+            val unit = computeUnit()
+
+            view.background = makePillBg(Color.parseColor("#D90F172A"), 18f * unit)
+            val pad = (14 * unit).toInt().coerceAtLeast(8)
+            view.setPadding(pad, pad, pad, pad)
+
+            val dragHeader = view.findViewById<View>(R.id.editorDragHeader)
+            val tvTitle = view.findViewById<TextView>(R.id.tvEdTitle)
+            val btnCloseTop = view.findViewById<Button>(R.id.btnEdCloseTop)
+            val btnPrev = view.findViewById<Button>(R.id.btnEdPrev)
+            val btnNext = view.findViewById<Button>(R.id.btnEdNext)
+            val tvStepName = view.findViewById<TextView>(R.id.tvEdStepName)
+            val swEnabled = view.findViewById<Switch>(R.id.swEdEnabled)
+            val etDelay = view.findViewById<EditText>(R.id.etEdDelay)
+            val etThreshold = view.findViewById<EditText>(R.id.etEdThreshold)
+            val etKeyword = view.findViewById<EditText>(R.id.etEdKeyword)
+            val etRoi = view.findViewById<EditText>(R.id.etEdRoi)
+            val tvResult = view.findViewById<TextView>(R.id.tvEdResult)
+            val btnSave = view.findViewById<Button>(R.id.btnEdSave)
+            val btnTest = view.findViewById<Button>(R.id.btnEdTest)
+            val btnClose = view.findViewById<Button>(R.id.btnEdClose)
+            tvEditorResultRef = tvResult
+
+            val btnR = 10f * unit
+            fun styleEdBtn(btn: Button, colorHex: String, fixedW: Float? = null, fixedH: Float = 54f) {
+                btn.backgroundTintList = null
+                btn.background = makePillBg(Color.parseColor(colorHex), btnR)
+                btn.minWidth = 0
+                btn.minimumWidth = 0
+                btn.minHeight = 0
+                btn.minimumHeight = 0
+                btn.setPadding(0, 0, 0, 0)
+                btn.gravity = Gravity.CENTER
+                btn.setTextSize(TypedValue.COMPLEX_UNIT_PX, (24f * unit).coerceAtLeast(12f))
+                val lp = btn.layoutParams as LinearLayout.LayoutParams
+                if (fixedW != null) lp.width = (fixedW * unit).toInt().coerceAtLeast(36)
+                lp.height = (fixedH * unit).toInt().coerceAtLeast(28)
+                btn.layoutParams = lp
+            }
+
+            tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_PX, (26f * unit).coerceAtLeast(13f))
+            tvStepName.setTextSize(TypedValue.COMPLEX_UNIT_PX, (25f * unit).coerceAtLeast(12f))
+            tvResult.setTextSize(TypedValue.COMPLEX_UNIT_PX, (22f * unit).coerceAtLeast(11f))
+            styleEdBtn(btnCloseTop, "#475569", 54f, 44f)
+            styleEdBtn(btnPrev, "#334155", 56f, 48f)
+            styleEdBtn(btnNext, "#334155", 56f, 48f)
+            styleEdBtn(btnSave, "#2563EB", null, 58f)
+            styleEdBtn(btnTest, "#EA580C", null, 58f)
+            styleEdBtn(btnClose, "#475569", null, 58f)
+
+            var steps = StepConfigManager.loadAll(this, currentConfig.isNormalMode)
+            var curIdx = steps.indexOfFirst { it.stepNum == StepConfigManager.selectedTestStep }.let { if (it >= 0) it else 0 }
+
+            fun bindCurrentStep() {
+                steps = StepConfigManager.loadAll(this, currentConfig.isNormalMode)
+                if (curIdx !in steps.indices) curIdx = 0
+                val cfg = steps[curIdx]
+                StepConfigManager.selectedTestStep = cfg.stepNum
+                val modeTag = if (currentConfig.isNormalMode) "普通" else "高级"
+                tvTitle.text = "步骤编辑悬浮窗 [$modeTag] (拖动)"
+                tvStepName.text = cfg.name
+                swEnabled.isChecked = cfg.enabled
+                etDelay.setText(cfg.preDelaySec.toString())
+                etThreshold.setText(cfg.threshold.toString())
+                etKeyword.setText(cfg.keyword)
+                etRoi.setText(cfg.roi)
+            }
+
+            fun saveCurrentStep(): StepConfig {
+                val orig = steps[curIdx]
+                val updated = orig.copy(
+                    enabled = swEnabled.isChecked,
+                    preDelaySec = etDelay.text.toString().toDoubleOrNull() ?: orig.preDelaySec,
+                    threshold = (etThreshold.text.toString().toDoubleOrNull() ?: orig.threshold).coerceIn(0.45, 0.99),
+                    keyword = etKeyword.text.toString().trim(),
+                    roi = etRoi.text.toString().trim()
+                )
+                StepConfigManager.saveStep(this, updated, currentConfig.isNormalMode)
+                steps = StepConfigManager.loadAll(this, currentConfig.isNormalMode)
+                return updated
+            }
+
+            bindCurrentStep()
+
+            btnPrev.setOnClickListener {
+                curIdx = if (curIdx > 0) curIdx - 1 else steps.lastIndex
+                bindCurrentStep()
+            }
+            btnNext.setOnClickListener {
+                curIdx = if (curIdx < steps.lastIndex) curIdx + 1 else 0
+                bindCurrentStep()
+            }
+            btnSave.setOnClickListener {
+                val saved = saveCurrentStep()
+                tvResult.text = "已保存：${saved.name}"
+                logListener?.invoke("[悬浮编辑] 已保存 ${saved.name} ROI=${saved.roi}")
+            }
+            btnTest.setOnClickListener {
+                val saved = saveCurrentStep()
+                val eng = engine
+                if (eng == null) {
+                    tvResult.text = "录屏引擎未就绪"
+                } else {
+                    tvResult.text = "正在单步测：${saved.name}..."
+                    eng.testSingleStep(saved.stepNum)
+                }
+            }
+            btnCloseTop.setOnClickListener { hideEditorOverlay() }
+            btnClose.setOnClickListener { hideEditorOverlay() }
+
+            val panelWidth = (screenWidthPx * 0.78f).toInt().coerceIn(320, 760)
+            val params = WindowManager.LayoutParams(
+                panelWidth,
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                overlayLayoutFlag(),
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                PixelFormat.TRANSLUCENT
+            ).apply {
+                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                x = 0
+                y = (160 * unit).toInt().coerceAtLeast(80)
+            }
+
+            dragHeader.setOnTouchListener(object : View.OnTouchListener {
+                private var initialX = 0
+                private var initialY = 0
+                private var touchX = 0f
+                private var touchY = 0f
+
+                override fun onTouch(v: View, event: MotionEvent): Boolean {
+                    when (event.action) {
+                        MotionEvent.ACTION_DOWN -> {
+                            initialX = params.x
+                            initialY = params.y
+                            touchX = event.rawX
+                            touchY = event.rawY
+                            return true
+                        }
+                        MotionEvent.ACTION_MOVE -> {
+                            params.x = initialX + (event.rawX - touchX).toInt()
+                            params.y = initialY + (event.rawY - touchY).toInt()
+                            windowManager?.updateViewLayout(view, params)
+                            return true
+                        }
+                    }
+                    return false
+                }
+            })
+
+            editorOverlayView = view
+            windowManager?.addView(view, params)
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
+        instance = null
         engine?.stop()
         overlayView?.let { try { windowManager?.removeView(it) } catch (_: Throwable) {} }
         overlayView = null
+        editorOverlayView?.let { try { windowManager?.removeView(it) } catch (_: Throwable) {} }
+        editorOverlayView = null
+        tvEditorResultRef = null
         virtualDisplay?.release()
         imageReader?.close()
         mediaProjection?.stop()
