@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/app_bg"
-    android:padding="16dp">
+    android:padding="14dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -15,26 +15,26 @@
             android:layout_height="wrap_content"
             android:text="@string/main_title"
             android:textColor="@color/text_primary"
-            android:textSize="22sp"
+            android:textSize="21sp"
             android:textStyle="bold" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="16dp"
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="12dp"
             android:text="@string/main_subtitle"
             android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
+            android:textSize="12sp" />
 
-        <!-- 权限设置卡片 -->
+        <!-- 一、权限卡片 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_card"
             android:elevation="2dp"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="14dp">
 
             <TextView
                 android:layout_width="match_parent"
@@ -48,7 +48,7 @@
                 android:id="@+id/btnAccessibility"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="8dp"
                 android:backgroundTint="@color/btn_primary"
                 android:text="1. 开启无障碍点击服务"
                 android:textColor="#FFFFFF" />
@@ -57,26 +57,26 @@
                 android:id="@+id/btnOverlay"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="4dp"
                 android:backgroundTint="@color/btn_primary"
                 android:text="2. 授予悬浮窗显示权限"
                 android:textColor="#FFFFFF" />
         </LinearLayout>
 
-        <!-- 脚本策略开关卡片 -->
+        <!-- 二、全局策略开关卡片 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="10dp"
             android:background="@drawable/bg_card"
             android:elevation="2dp"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="14dp">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="二、挂机策略与识别参数（默认省体力模式）"
+                android:text="二、挂机策略开关（默认省体力）"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -85,59 +85,184 @@
                 android:id="@+id/swQueue6"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="8dp"
                 android:checked="false"
                 android:text="队列上限为 6（跳过步骤 06 判定队列）"
-                android:textSize="14sp" />
+                android:textSize="13sp" />
 
             <Switch
                 android:id="@+id/swFullQueue"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="6dp"
                 android:checked="false"
-                android:text="全队列（关闭=省体力选凯莉；开启=禁用选凯莉满队列刷）"
-                android:textSize="14sp" />
+                android:text="全队列（关闭=省体力选凯莉；开启=禁用选凯莉满队列）"
+                android:textSize="13sp" />
 
             <Switch
                 android:id="@+id/swEatDrumstick"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="6dp"
                 android:checked="true"
                 android:text="啃鸡腿（开启=自动补体力；关闭=禁用步骤 11-16）"
-                android:textSize="14sp" />
+                android:textSize="13sp" />
 
             <Switch
                 android:id="@+id/swRandomOffset"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="6dp"
                 android:checked="true"
                 android:text="防检测随机偏移 (±5px) 与随机延时"
-                android:textSize="14sp" />
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- 三、实时步骤编辑与单步调试模块（免回GitHub编译！） -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_card"
+            android:elevation="2dp"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="三、实时步骤编辑 &amp; 悬浮窗单步测试（免重编译）"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="选中任意步骤修改等待时间、阈值或区域，切回游戏点悬浮窗【测】即可实时验证！"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <Spinner
+                android:id="@+id/spStepSelector"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="8dp" />
+
+            <Switch
+                android:id="@+id/swStepEnabled"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="启用此步骤"
+                android:textSize="13sp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="4dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="全局识图基础阈值 (0.70~0.95): "
-                    android:textColor="@color/text_secondary"
-                    android:textSize="14sp" />
+                    android:text="执行前等待(秒): "
+                    android:textSize="13sp" />
 
                 <EditText
-                    android:id="@+id/etThreshold"
-                    android:layout_width="76dp"
+                    android:id="@+id/etStepDelay"
+                    android:layout_width="70dp"
                     android:layout_height="wrap_content"
                     android:inputType="numberDecimal"
-                    android:text="0.82"
-                    android:textSize="14sp" />
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:text="匹配阈值(0.5~0.98): "
+                    android:textSize="13sp" />
+
+                <EditText
+                    android:id="@+id/etStepThreshold"
+                    android:layout_width="70dp"
+                    android:layout_height="wrap_content"
+                    android:inputType="numberDecimal"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="OCR文字/坐标: "
+                    android:textSize="13sp" />
+
+                <EditText
+                    android:id="@+id/etStepKeyword"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="留空表示纯识图步骤"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="搜索区域(ROI): "
+                    android:textSize="13sp" />
+
+                <EditText
+                    android:id="@+id/etStepRoi"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="左% 上% 右% 下%"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnSaveStep"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/btn_primary"
+                    android:text="保存本步修改"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btnResetSteps"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#64748B"
+                    android:text="恢复全部默认"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
 
@@ -145,26 +270,27 @@
         <Button
             android:id="@+id/btnStartCapture"
             android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_marginTop="16dp"
+            android:layout_height="52dp"
+            android:layout_marginTop="12dp"
             android:backgroundTint="@color/btn_start"
             android:text="@string/btn_start_text"
             android:textColor="#FFFFFF"
             android:textSize="16sp"
             android:textStyle="bold" />
 
-        <!-- 运行日志窗口 -->
+        <!-- 实时日志框 -->
         <TextView
             android:id="@+id/tvLog"
             android:layout_width="match_parent"
             android:layout_height="220dp"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="12dp"
             android:background="@color/log_bg"
             android:fontFamily="monospace"
-            android:padding="12dp"
+            android:padding="10dp"
             android:scrollbars="vertical"
-            android:text="[就绪] 已加载 16:9 2K 模板与离线中文 OCR 引擎。\n"
+            android:text="[就绪] 已升级 ZNCC 防误触引擎 + 21步实时编辑与单步测试。
+"
             android:textColor="@color/log_text"
-            android:textSize="12sp" />
+            android:textSize="11sp" />
     </LinearLayout>
 </ScrollView>

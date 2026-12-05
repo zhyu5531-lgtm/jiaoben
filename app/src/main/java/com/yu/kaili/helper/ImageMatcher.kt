@@ -8,8 +8,9 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
-data class MatchResult(val x: Int, val y: Int, val score: Double)
+data class MatchResult(val x: Int, val y: Int, val score: Double, val matched: Boolean = true)
 
 class ImageMatcher(private val context: Context) {
 
@@ -44,21 +45,33 @@ class ImageMatcher(private val context: Context) {
     }
 
     /**
-     * 基于 1440x2560 (2K 16:9) 模板的自适应缩放匹配，支持粗精两阶段检索
+     * 升级版 ZNCC (零均值归一化互相关，等价于 OpenCV TM_CCOEFF_NORMED) + 色彩一致性校验
+     * 彻底解决纯色背景误识别白叉（步骤 06）的问题！
      */
     fun findTemplate(
         screen: Bitmap,
         tplName: String,
         baseScreenW: Int = 1440,
         limitArea: String? = null,
-        threshold: Double = 0.82
+        threshold: Double = 0.80
+    ): MatchResult? {
+        val detail = findTemplateDetailed(screen, tplName, baseScreenW, limitArea, threshold)
+        return if (detail != null && detail.matched) detail else null
+    }
+
+    fun findTemplateDetailed(
+        screen: Bitmap,
+        tplName: String,
+        baseScreenW: Int = 1440,
+        limitArea: String? = null,
+        threshold: Double = 0.80
     ): MatchResult? {
         val rawTpl = loadTemplate(tplName) ?: return null
         val screenW = screen.width
         val screenH = screen.height
         val baseScale = screenW.toDouble() / baseScreenW.toDouble()
 
-        val rect = parsePercentRect(limitArea, screenW, screenH, expandYPercent = 2.0)
+        val rect = parsePercentRect(limitArea, screenW, screenH, expandYPercent = 1.5)
         val rx = rect[0]
         val ry = rect[1]
         val rw = rect[2]
@@ -67,8 +80,9 @@ class ImageMatcher(private val context: Context) {
         val roiPixels = IntArray(rw * rh)
         screen.getPixels(roiPixels, 0, rw, rx, ry, rw, rh)
 
-        // 先测基准缩放，若不中再微调 ±5% 兼容不同 DPI
         val scales = listOf(baseScale, baseScale * 0.95, baseScale * 1.05)
+        var bestOverall: MatchResult? = null
+
         for (sc in scales) {
             val tplW = max(8, (rawTpl.width * sc).roundToInt())
             val tplH = max(8, (rawTpl.height * sc).roundToInt())
@@ -80,14 +94,20 @@ class ImageMatcher(private val context: Context) {
                 rawTpl
             }
 
-            val res = matchSingleScale(roiPixels, rw, rh, rx, ry, tpl, threshold)
+            val res = matchSingleScaleZncc(roiPixels, rw, rh, rx, ry, tpl, threshold)
             if (tpl !== rawTpl) tpl.recycle()
-            if (res != null) return res
+
+            if (res != null) {
+                if (bestOverall == null || res.score > bestOverall.score) {
+                    bestOverall = res
+                }
+                if (res.matched) return res
+            }
         }
-        return null
+        return bestOverall
     }
 
-    private fun matchSingleScale(
+    private fun matchSingleScaleZncc(
         roiPixels: IntArray, rw: Int, rh: Int, rx: Int, ry: Int,
         tpl: Bitmap, threshold: Double
     ): MatchResult? {
@@ -108,7 +128,7 @@ class ImageMatcher(private val context: Context) {
         while (dy <= maxDy) {
             var dx = 0
             while (dx <= maxDx) {
-                val score = computePatchSimilarity(roiPixels, rw, dx, dy, tplPixels, tw, th, sampleStep)
+                val score = computeZnccScore(roiPixels, rw, dx, dy, tplPixels, tw, th, sampleStep)
                 if (score > bestCoarseScore) {
                     bestCoarseScore = score
                     bestCoarseX = dx
@@ -119,16 +139,15 @@ class ImageMatcher(private val context: Context) {
             dy += 3
         }
 
-        if (bestCoarseScore < threshold - 0.08) return null
-
-        var bestFineScore = -1.0
+        // 精细搜索最佳点附近 ±3px
+        var bestFineScore = bestCoarseScore
         var bestFineX = bestCoarseX
         var bestFineY = bestCoarseY
         val fineStep = max(1, sampleStep / 2)
 
-        for (fy in max(0, bestCoarseY - 4)..min(maxDy, bestCoarseY + 4)) {
-            for (fx in max(0, bestCoarseX - 4)..min(maxDx, bestCoarseX + 4)) {
-                val score = computePatchSimilarity(roiPixels, rw, fx, fy, tplPixels, tw, th, fineStep)
+        for (fy in max(0, bestCoarseY - 3)..min(maxDy, bestCoarseY + 3)) {
+            for (fx in max(0, bestCoarseX - 3)..min(maxDx, bestCoarseX + 3)) {
+                val score = computeZnccScore(roiPixels, rw, fx, fy, tplPixels, tw, th, fineStep)
                 if (score > bestFineScore) {
                     bestFineScore = score
                     bestFineX = fx
@@ -137,38 +156,75 @@ class ImageMatcher(private val context: Context) {
             }
         }
 
-        return if (bestFineScore >= threshold) {
-            MatchResult(rx + bestFineX + tw / 2, ry + bestFineY + th / 2, bestFineScore)
-        } else null
+        val cx = rx + bestFineX + tw / 2
+        val cy = ry + bestFineY + th / 2
+        return MatchResult(cx, cy, bestFineScore, bestFineScore >= threshold)
     }
 
-    private fun computePatchSimilarity(
+    /**
+     * 综合 ZNCC 结构相关系数 (70%) + RGB 绝对色差相似度 (30%)
+     * 既防纯色背景误触，又防反色/异色图形误触
+     */
+    private fun computeZnccScore(
         roi: IntArray, roiStride: Int,
         startX: Int, startY: Int,
         tpl: IntArray, tw: Int, th: Int,
         step: Int
     ): Double {
-        var diffSum = 0L
-        var count = 0
+        var sumR = 0.0
+        var sumT = 0.0
+        var sumRR = 0.0
+        var sumTT = 0.0
+        var sumRT = 0.0
+        var colorDiffSum = 0L
+        var n = 0
+
         var y = 0
         while (y < th) {
-            val roiRowOffset = (startY + y) * roiStride + startX
-            val tplRowOffset = y * tw
+            val roiRow = (startY + y) * roiStride + startX
+            val tplRow = y * tw
             var x = 0
             while (x < tw) {
-                val c1 = roi[roiRowOffset + x]
-                val c2 = tpl[tplRowOffset + x]
-                val dr = abs(((c1 shr 16) and 0xFF) - ((c2 shr 16) and 0xFF))
-                val dg = abs(((c1 shr 8) and 0xFF) - ((c2 shr 8) and 0xFF))
-                val db = abs((c1 and 0xFF) - (c2 and 0xFF))
-                diffSum += (dr + dg + db)
-                count++
+                val c1 = roi[roiRow + x]
+                val c2 = tpl[tplRow + x]
+
+                val r1 = (c1 shr 16) and 0xFF
+                val g1 = (c1 shr 8) and 0xFF
+                val b1 = c1 and 0xFF
+
+                val r2 = (c2 shr 16) and 0xFF
+                val g2 = (c2 shr 8) and 0xFF
+                val b2 = c2 and 0xFF
+
+                val l1 = 0.299 * r1 + 0.587 * g1 + 0.114 * b1
+                val l2 = 0.299 * r2 + 0.587 * g2 + 0.114 * b2
+
+                sumR += l1
+                sumT += l2
+                sumRR += l1 * l1
+                sumTT += l2 * l2
+                sumRT += l1 * l2
+
+                colorDiffSum += abs(r1 - r2) + abs(g1 - g2) + abs(b1 - b2)
+                n++
                 x += step
             }
             y += step
         }
-        if (count == 0) return 0.0
-        return 1.0 - (diffSum.toDouble() / (count * 765.0))
+
+        if (n < 4) return 0.0
+        val meanR = sumR / n
+        val meanT = sumT / n
+        val varR = sumRR - n * meanR * meanR
+        val varT = sumTT - n * meanT * meanT
+
+        // 如果屏幕局部是一片毫无纹理的纯色背景，直接判 0，杜绝误触
+        if (varR < 15.0 * n || varT < 15.0 * n) return 0.0
+
+        val cov = sumRT - n * meanR * meanT
+        val zncc = (cov / sqrt(varR * varT)).coerceIn(0.0, 1.0)
+        val colorSim = (1.0 - colorDiffSum.toDouble() / (n * 765.0)).coerceIn(0.0, 1.0)
+        return 0.70 * zncc + 0.30 * colorSim
     }
 
     fun checkColorInRegion(
@@ -177,7 +233,7 @@ class ImageMatcher(private val context: Context) {
         targetHex: String = "#5691cb",
         similarPercent: Int = 72
     ): Boolean {
-        val targetColor = Color.parseColor(targetHex)
+        val targetColor = try { Color.parseColor(targetHex) } catch (_: Exception) { Color.parseColor("#5691cb") }
         val tr = Color.red(targetColor)
         val tg = Color.green(targetColor)
         val tb = Color.blue(targetColor)

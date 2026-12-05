@@ -11,8 +11,8 @@ android {
         applicationId "com.yu.kaili.helper"
         minSdk 26
         targetSdk 34
-        versionCode 2
-        versionName "2.0.0-16x9"
+        versionCode 3
+        versionName "3.0.0-LiveEditor"
     }
 
     buildTypes {
@@ -39,6 +39,5 @@ dependencies {
     implementation 'androidx.appcompat:appcompat:1.6.1'
     implementation 'com.google.android.material:material:1.11.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
-    // 离线中文 OCR（对应脚本中的“点击文字”：搜索、集结、发起集结、出征、治疗、军团互助）
     implementation 'com.google.mlkit:text-recognition-chinese:16.0.0'
 }

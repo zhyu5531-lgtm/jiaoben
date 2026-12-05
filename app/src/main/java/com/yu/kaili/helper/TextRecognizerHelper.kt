@@ -16,9 +16,6 @@ class TextRecognizerHelper {
         ChineseTextRecognizerOptions.Builder().build()
     )
 
-    /**
-     * 在指定百分比区域 (ROI) 内离线识别中文，返回匹配目标关键字的中心屏幕坐标
-     */
     suspend fun findTextInRegion(
         screen: Bitmap,
         targetText: String,

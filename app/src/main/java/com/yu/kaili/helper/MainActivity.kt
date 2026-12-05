@@ -8,8 +8,12 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.View
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
+import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
@@ -25,7 +29,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var swFullQueue: Switch
     private lateinit var swEatDrumstick: Switch
     private lateinit var swRandomOffset: Switch
-    private lateinit var etThreshold: EditText
+
+    // 实时步骤编辑器控件
+    private lateinit var spStepSelector: Spinner
+    private lateinit var swStepEnabled: Switch
+    private lateinit var etStepDelay: EditText
+    private lateinit var etStepThreshold: EditText
+    private lateinit var etStepKeyword: EditText
+    private lateinit var etStepRoi: EditText
+    private var stepList: List<StepConfig> = emptyList()
 
     private val projectionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -41,7 +53,7 @@ class MainActivity : AppCompatActivity() {
                 startService(serviceIntent)
             }
         } else {
-            Toast.makeText(this, "未授予录屏权限，无法识别游戏画面", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "未授予录屏权限", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -56,7 +68,15 @@ class MainActivity : AppCompatActivity() {
         swFullQueue = findViewById(R.id.swFullQueue)
         swEatDrumstick = findViewById(R.id.swEatDrumstick)
         swRandomOffset = findViewById(R.id.swRandomOffset)
-        etThreshold = findViewById(R.id.etThreshold)
+
+        spStepSelector = findViewById(R.id.spStepSelector)
+        swStepEnabled = findViewById(R.id.swStepEnabled)
+        etStepDelay = findViewById(R.id.etStepDelay)
+        etStepThreshold = findViewById(R.id.etStepThreshold)
+        etStepKeyword = findViewById(R.id.etStepKeyword)
+        etStepRoi = findViewById(R.id.etStepRoi)
+
+        setupStepEditor()
 
         btnAccessibility.setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
@@ -64,11 +84,7 @@ class MainActivity : AppCompatActivity() {
 
         btnOverlay.setOnClickListener {
             if (!Settings.canDrawOverlays(this)) {
-                val intent = Intent(
-                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:$packageName")
-                )
-                startActivity(intent)
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             } else {
                 Toast.makeText(this, "悬浮窗权限已开启", Toast.LENGTH_SHORT).show()
             }
@@ -84,22 +100,65 @@ class MainActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            val thresh = etThreshold.text.toString().toDoubleOrNull() ?: 0.82
             ScreenCaptureService.currentConfig = BotConfig(
                 queueMax6 = swQueue6.isChecked,
                 fullQueue = swFullQueue.isChecked,
                 eatDrumstick = swEatDrumstick.isChecked,
-                randomOffset = swRandomOffset.isChecked,
-                threshold = thresh.coerceIn(0.60, 0.96)
+                randomOffset = swRandomOffset.isChecked
             )
 
             val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
             projectionLauncher.launch(mpm.createScreenCaptureIntent())
         }
 
-        ScreenCaptureService.logListener = { msg ->
-            appendLog(msg)
+        ScreenCaptureService.logListener = { msg -> appendLog(msg) }
+    }
+
+    private fun setupStepEditor() {
+        stepList = StepConfigManager.loadAll(this)
+        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, stepList.map { it.name })
+        spStepSelector.adapter = adapter
+        spStepSelector.setSelection(5) // 默认定位到 06 判定队列
+
+        spStepSelector.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val sc = stepList[position]
+                StepConfigManager.selectedTestStep = sc.stepNum
+                bindStepToEditor(sc)
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
+
+        findViewById<Button>(R.id.btnSaveStep).setOnClickListener {
+            val pos = spStepSelector.selectedItemPosition
+            val cur = stepList[pos]
+            val updated = cur.copy(
+                enabled = swStepEnabled.isChecked,
+                preDelaySec = etStepDelay.text.toString().toDoubleOrNull() ?: cur.preDelaySec,
+                threshold = (etStepThreshold.text.toString().toDoubleOrNull() ?: cur.threshold).coerceIn(0.40, 0.98),
+                keyword = etStepKeyword.text.toString().trim(),
+                roi = etStepRoi.text.toString().trim()
+            )
+            StepConfigManager.saveStep(this, updated)
+            stepList = StepConfigManager.loadAll(this)
+            appendLog("[已保存] ${updated.name}: 等待=${updated.preDelaySec}s, 阈值=${updated.threshold}, 启用=${updated.enabled}")
+            Toast.makeText(this, "已即时生效（无需重启或重编译）", Toast.LENGTH_SHORT).show()
+        }
+
+        findViewById<Button>(R.id.btnResetSteps).setOnClickListener {
+            stepList = StepConfigManager.resetAll(this)
+            bindStepToEditor(stepList[spStepSelector.selectedItemPosition])
+            appendLog("[重置] 已恢复全部 21 步默认参数")
+            Toast.makeText(this, "已恢复默认参数", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun bindStepToEditor(sc: StepConfig) {
+        swStepEnabled.isChecked = sc.enabled
+        etStepDelay.setText(sc.preDelaySec.toString())
+        etStepThreshold.setText(sc.threshold.toString())
+        etStepKeyword.setText(sc.keyword)
+        etStepRoi.setText(sc.roi)
     }
 
     override fun onResume() {
@@ -111,8 +170,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun appendLog(msg: String) {
-        runOnUiThread {
-            tvLog.append("$msg\n")
-        }
+        runOnUiThread { tvLog.append("$msg
+") }
     }
 }

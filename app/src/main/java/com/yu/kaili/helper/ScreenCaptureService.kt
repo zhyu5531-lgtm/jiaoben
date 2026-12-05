@@ -61,9 +61,8 @@ class ScreenCaptureService : Service() {
             if (resultCode == Activity.RESULT_OK && data != null) {
                 setupMediaProjection(resultCode, data)
                 showFloatingOverlay()
-                logListener?.invoke("[成功] 录屏与悬浮窗已就绪，请切回游戏点“开始”！")
+                logListener?.invoke("[成功] 录屏与悬浮窗已就绪，可点【开始】挂机或【测当前】单步调试！")
             } else {
-                logListener?.invoke("[提示] 未获取到录屏授权数据。")
                 stopSelf()
             }
         } catch (e: Throwable) {
@@ -77,12 +76,11 @@ class ScreenCaptureService : Service() {
         val channelId = "kaili_capture_channel"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(channelId, "锦鲤凯莉屏幕识别服务", NotificationManager.IMPORTANCE_LOW)
-            val nm = getSystemService(NotificationManager::class.java)
-            nm.createNotificationChannel(channel)
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
         val notification = NotificationCompat.Builder(this, channelId)
             .setContentTitle(getString(R.string.app_name))
-            .setContentText("悬浮窗已启动，切回游戏点击“开始”即可挂机")
+            .setContentText("悬浮窗已启动，支持一键挂机与单步实时测试")
             .setSmallIcon(R.drawable.ic_launcher)
             .build()
 
@@ -96,14 +94,9 @@ class ScreenCaptureService : Service() {
     private fun setupMediaProjection(resultCode: Int, data: Intent) {
         val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         mediaProjection = mpm.getMediaProjection(resultCode, data)
-
-        // Android 14+ 必须先注册 Callback 才能调用 createVirtualDisplay
         mediaProjection?.registerCallback(object : MediaProjection.Callback() {
             override fun onStop() {
-                mainHandler.post {
-                    logListener?.invoke("[提示] 系统已停止录屏权限")
-                    stopSelf()
-                }
+                mainHandler.post { stopSelf() }
             }
         }, mainHandler)
 
@@ -127,9 +120,7 @@ class ScreenCaptureService : Service() {
                 val rawW = screenW + rowPadding / pixelStride
                 val bmp = Bitmap.createBitmap(rawW, screenH, Bitmap.Config.ARGB_8888)
                 bmp.copyPixelsFromBuffer(buffer)
-                val cropW = minOf(screenW, bmp.width)
-                val cropH = minOf(screenH, bmp.height)
-                val cropped = Bitmap.createBitmap(bmp, 0, 0, cropW, cropH)
+                val cropped = Bitmap.createBitmap(bmp, 0, 0, minOf(screenW, bmp.width), minOf(screenH, bmp.height))
                 if (bmp != cropped) bmp.recycle()
                 latestBitmap = cropped
             } catch (_: Throwable) {
@@ -157,6 +148,7 @@ class ScreenCaptureService : Service() {
         val view = LayoutInflater.from(themedContext).inflate(R.layout.floating_panel, null)
         val tvStatus = view.findViewById<TextView>(R.id.tvFloatStatus)
         val btnToggle = view.findViewById<Button>(R.id.btnFloatToggle)
+        val btnTest = view.findViewById<Button>(R.id.btnFloatTest)
         val btnClose = view.findViewById<Button>(R.id.btnFloatClose)
 
         engine = KailiScriptEngine(
@@ -179,13 +171,19 @@ class ScreenCaptureService : Service() {
             } else {
                 if (AutoClickAccessibilityService.instance == null) {
                     tvStatus.text = "无障碍未连接!"
-                    logListener?.invoke("[错误] 无障碍服务未连接，请重新开关一次无障碍权限")
                     return@setOnClickListener
                 }
                 eng.start(currentConfig)
                 btnToggle.text = "暂停"
                 btnToggle.backgroundTintList = ContextCompat.getColorStateList(this, R.color.btn_stop)
             }
+        }
+
+        btnTest.setOnClickListener {
+            val eng = engine ?: return@setOnClickListener
+            val targetStep = StepConfigManager.selectedTestStep
+            tvStatus.text = "正在测试步骤 $targetStep..."
+            eng.testSingleStep(targetStep, currentConfig)
         }
 
         btnClose.setOnClickListener {
@@ -245,9 +243,7 @@ class ScreenCaptureService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         engine?.stop()
-        overlayView?.let {
-            try { windowManager?.removeView(it) } catch (_: Throwable) {}
-        }
+        overlayView?.let { try { windowManager?.removeView(it) } catch (_: Throwable) {} }
         overlayView = null
         virtualDisplay?.release()
         imageReader?.close()
