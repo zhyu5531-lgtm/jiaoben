@@ -1,0 +1,720 @@
+{
+  "header": {
+    "repeatCount": 0,
+    "pauseOnFail": false,
+    "count": 31,
+    "minVerCode": 2021000,
+    "minVerName": "2.21.0",
+    "screenWidth": 1260,
+    "screenHeight": 2800,
+    "screenDpi": 3.0625,
+    "lastSaveScreenWidth": 1260,
+    "lastSaveScreenHeight": 2800,
+    "lastSaveScreenDpi": 3.0625,
+    "savedVerCode": 26000050,
+    "savedVerName": "26.5.0",
+    "delay": "",
+    "description": "1.手机使用！！分辨率20：9才能直接运行，不能运行的话自己调整每个点击和图片的位置！！\n2.必须设置一个队长是凯莉头像的队伍（默认编队1是）。\n3.如果队列上限是6，就禁用动作6\n4.不省体力满队列刷感染体方法：禁用动作7；并且禁用动作8和动作14的条件2；启用动作8，动作14的的监听动作",
+    "fromStore": {
+      "id": "6af1e6c7e4b0372fc0d0a873",
+      "userId": "qq_C67B0FD5D7049A66B2D396CEF43492B9",
+      "md5": "7a1f593ea5abfec521a4c637b6071ffd",
+      "downloadTime": 1794332405299,
+      "videoUrl": ""
+    }
+  },
+  "steps": [
+    {
+      "step_num": 1,
+      "type": "点击",
+      "desc": "点击放大镜",
+      "delay": "1",
+      "condition_images": [],
+      "pos_image": null,
+      "pos_location": {
+        "x": "6.7%",
+        "y": "61.3%"
+      },
+      "color_cond": null,
+      "callbacks": {}
+    },
+    {
+      "step_num": 2,
+      "type": "点击图片",
+      "desc": "点击高级感染体",
+      "delay": "1",
+      "condition_images": [
+        {
+          "file": "step02_点击高级感染体_cond.jpg",
+          "width": 214,
+          "height": 198,
+          "left": 320,
+          "top": 1686,
+          "screenW": 1260,
+          "screenH": 2680,
+          "limitArea": "0.7% 59.5% 99.7% 73.2%",
+          "minSimilarPercent": 90
+        }
+      ],
+      "pos_image": {
+        "file": "step02_点击高级感染体_click.jpg",
+        "width": 199,
+        "height": 196,
+        "left": 325,
+        "top": 1688,
+        "screenW": 1260,
+        "screenH": 2680,
+        "minSimilarPercent": 90
+      },
+      "pos_location": null,
+      "color_cond": null,
+      "callbacks": {}
+    },
+    {
+      "step_num": 3,
+      "type": "点击",
+      "desc": "搜索感染体",
+      "delay": "1",
+      "condition_images": [
+        {
+          "file": "step03_搜索感染体_cond.png",
+          "width": 384,
+          "height": 99,
+          "left": 832,
+          "top": 2519,
+          "screenW": 1260,
+          "screenH": 2680,
+          "limitArea": "59.1% 83.3% 99.7% 102.2%",
+          "minSimilarPercent": 90
+        }
+      ],
+      "pos_image": null,
+      "pos_location": {
+        "x": "81%",
+        "y": "95.3%"
+      },
+      "color_cond": null,
+      "callbacks": {}
+    },
+    {
+      "step_num": 4,
+      "type": "点击",
+      "desc": "集结感染体",
+      "delay": "2",
+      "condition_images": [
+        {
+          "file": "step04_集结感染体_cond.png",
+          "width": 321,
+          "height": 96,
+          "left": 473,
+          "top": 930,
+          "screenW": 1260,
+          "screenH": 2680,
+          "limitArea": "13.3% 27.5% 86.7% 44.6%",
+          "minSimilarPercent": 90
+        }
+      ],
+      "pos_image": null,
+      "pos_location": {
+        "x": "50.1%",
+        "y": "36.6%"
+      },
+      "color_cond": null,
+      "callbacks": {}
+    },
+    {
+      "step_num": 5,
+      "type": "点击",
+      "desc": "发起集结",
+      "delay": "1",
+      "condition_images": [
+        {
+          "file": "step05_发起集结_cond.png",
+          "width": 471,
+          "height": 129,
+          "left": 406,
+          "top": 1718,
+          "screenW": 1260,
+          "screenH": 2680,
+          "limitArea": "14.3% 60.4% 84% 71%",
+          "minSimilarPercent": 90
+        }
+      ],
+      "pos_image": null,
+      "pos_location": {
+        "x": "50.6%",
+        "y": "66.3%"
+      },
+      "color_cond": null,
+      "callbacks": {}
+    },
+    {
+      "step_num": 6,
+      "type": "点击图片",
+      "desc": "判定队列",
+      "delay": "1",
+      "condition_images": [
+        {
+          "file": "step06_判定队列_cond.png",
+          "width": 107,
+          "height": 93,
+          "left": 1079,
+          "top": 941,
+          "screenW": 1260,
+          "screenH": 2680,
+          "limitArea": "81.2% 33.6% 97.7% 39.8%",
+          "minSimilarPercent": 90
+        }
+      ],
+      "pos_image": {
+        "file": "step06_判定队列_click.png",
+        "width": 93,
+        "height": 67,
+        "left": 1084,
+        "top": 949,
+        "screenW": 1260,
+        "screenH": 2680,
+        "minSimilarPercent": 90
+      },
+      "pos_location": null,
+      "color_cond": null,
+      "callbacks": {
+        "afterExecSuc": {
+          "type": "控制执行",
+          "delay": "1",
+          "delayUnit": 1,
+          "controlRunType": "jumpTo",
+          "jumpToPosition": "1",
+          "ContinueParentExecute": false
+        }
+      }
+    },
+    {
+      "step_num": 7,
+      "type": "点击",
+      "desc": "选择凯莉队伍",
+      "delay": "1",
+      "condition_images": [
+        {
+          "file": "step07_选择凯莉队伍_cond.png",
+          "width": 74,
+          "height": 77,
+          "left": 39,
+          "top": 2265,
+          "screenW": 1260,
+          "screenH": 2680,
+          "limitArea": "0% 84% 98.3% 88.1%",
+          "minSimilarPercent": 90
+        }
+      ],
+      "pos_image": null,
+      "pos_location": {
+        "x": "5.7%",
+        "y": "86%"
+      },
+      "color_cond": null,
+      "callbacks": {
+        "afterExecFail": {
+          "type": "控制执行",
+          "delayUnit": 1,
+          "controlRunType": "jumpTo",
+          "jumpToPosition": "1",
+          "ContinueParentExecute": false
+        }
+      }
+    },
+    {
+      "step_num": 8,
+      "type": "点击",
+      "desc": "出征",
+      "delay": "1",
+      "condition_images": [
+        {
+          "file": "step08_出征_cond1.png",
+          "width": 421,
+          "height": 123,
+          "left": 436,
+          "top": 2517,
+          "screenW": 1260,
+          "screenH": 2680,
+          "limitArea": "27.7% 88.6% 72.9% 101.3%",
+          "minSimilarPercent": 90
+        },
+        {
+          "file": "step08_出征_cond2.jpg",
+          "width": 280,
+          "height": 290,
+          "left": 123,
+          "top": 501,
+          "screenW": 1260,
+          "screenH": 2680,
+          "limitArea": "0.8% 9.6% 37.8% 33%",
+          "minSimilarPercent": 90
+        }
+      ],
+      "pos_image": null,
+      "pos_location": {
+        "x": "50.5%",
+        "y": "95.8%"
+      },
+      "color_cond": null,
+      "callbacks": {
+        "afterConditionFail": {
+          "type": "控制执行",
+          "delayUnit": 1,
+          "controlRunType": "jumpTo",
+          "jumpToPosition": "1",
+          "ContinueParentExecute": false
+        },
+        "afterExecFail": {
+          "type": "控制执行",
+          "disabled": true,
+          "delayUnit": 1,
+          "controlRunType": "jumpTo",
+          "jumpToPosition": "1",
+          "ContinueParentExecute": false
+        }
+      }
+    },
+    {
+      "step_num": 9,
+      "type": "点击图片",
+      "desc": "判定撞车",
+      "delay": "1",
+      "condition_images": [
+        {
+          "file": "step09_判定撞车_cond.png",
+          "width": 366,
+          "height": 129,
+          "left": 234,
+          "top": 1549,
+          "screenW": 1260,
+          "screenH": 2680,
+          "limitArea": "7.9% 53.5% 50.8% 68.8%",
+          "minSimilarPercent": 90
+        }
+      ],
+      "pos_image": {
+        "file": "step09_判定撞车_click.png",
+        "width": 255,
+        "height": 121,
+        "left": 286,
+        "top": 1557,
+        "screenW": 1260,
+        "screenH": 2680,
+        "minSimilarPercent": 90
+      },
+      "pos_location": null,
+      "color_cond": null,
+      "callbacks": {}
+    },
+    {
+      "step_num": 10,
+      "type": "点击图片",
+      "desc": "返回重启",
+      "delay": "1",
+      "condition_images": [
+        {
+          "file": "step10_返回重启_cond.png",
+          "width": 131,
+          "height": 96,
+          "left": 57,
+          "top": 2517,
+          "screenW": 1260,
+          "screenH": 2680,
+          "limitArea": "0% 90.8% 20% 99.9%",
+          "minSimilarPercent": 90
+        }
+      ],
+      "pos_image": {
+        "file": "step10_返回重启_click.png",
+        "width": 131,
+        "height": 99,
+        "left": 54,
+        "top": 2519,
+        "screenW": 1260,
+        "screenH": 2680,
+        "minSimilarPercent": 90
+      },
+      "pos_location": null,
+      "color_cond": null,
+      "callbacks": {
+        "afterExecSuc": {
+          "type": "控制执行",
+          "delay": "1",
+          "delayUnit": 1,
+          "controlRunType": "jumpTo",
+          "jumpToPosition": "1",
+          "ContinueParentExecute": false
+        }
+      }
+    },
+    {
+      "step_num": 11,
+      "type": "点击图片",
+      "desc": "使用鸡腿",
+      "delay": "1",
+      "condition_images": [],
+      "pos_image": {
+        "file": "step11_使用鸡腿_click.png",
+        "width": 208,
+        "height": 91,
+        "left": 912,
+        "top": 1128,
+        "screenW": 1260,
+        "screenH": 2680,
+        "minSimilarPercent": 90
+      },
+      "pos_location": null,
+      "color_cond": {
+        "type": "color",
+        "x": "75.2%",
+        "y": "43.7%",
+        "color": "#5691cb",
+        "limitArea": "65.1% 39.4% 92.8% 47.6%",
+        "similarPercent": 84
+      },
+      "callbacks": {
+        "afterConditionFail": {
+          "type": "控制执行",
+          "delayUnit": 1,
+          "controlRunType": "jumpTo",
+          "jumpToPosition": "1",
+          "ContinueParentExecute": false
+        },
+        "afterExecFail": {
+          "type": "控制执行",
+          "delayUnit": 1,
+          "controlRunType": "jumpTo",
+          "jumpToPosition": "1",
+          "ContinueParentExecute": false
+        }
+      }
+    },
+    {
+      "step_num": 12,
+      "type": "点击图片",
+      "desc": "补满鸡腿",
+      "delay": "1",
+      "condition_images": [
+        {
+          "file": "step12_补满鸡腿_cond.png",
+          "width": 232,
+          "height": 101,
+          "left": 605,
+          "top": 1126,
+          "screenW": 1260,
+          "screenH": 2680,
+          "limitArea": "44.2% 38.6% 69.4% 50.3%",
+          "minSimilarPercent": 90
+        }
+      ],
+      "pos_image": {
+        "file": "step12_补满鸡腿_click.png",
+        "width": 187,
+        "height": 93,
+        "left": 629,
+        "top": 1126,
+        "screenW": 1260,
+        "screenH": 2680,
+        "minSimilarPercent": 90
+      },
+      "pos_location": null,
+      "color_cond": null,
+      "callbacks": {}
+    },
+    {
+      "step_num": 13,
+      "type": "点击图片",
+      "desc": "退出界面",
+      "delay": "0",
+      "condition_images": [
+        {
+          "file": "step13_退出界面_cond.png",
+          "width": 107,
+          "height": 109,
+          "left": 1260,
+          "top": 448,
+          "screenW": 1440,
+          "screenH": 3200,
+          "limitArea": "85.1% 13.8% 96.9% 17.6%",
+          "minSimilarPercent": 90
+        }
+      ],
+      "pos_image": {
+        "file": "step13_退出界面_click.png",
+        "width": 84,
+        "height": 92,
+        "left": 1277,
+        "top": 458,
+        "screenW": 1440,
+        "screenH": 3200,
+        "minSimilarPercent": 90
+      },
+      "pos_location": null,
+      "color_cond": null,
+      "callbacks": {}
+    },
+    {
+      "step_num": 14,
+      "type": "点击",
+      "desc": "出征",
+      "delay": "1",
+      "condition_images": [
+        {
+          "file": "step14_出征_cond1.png",
+          "width": 421,
+          "height": 123,
+          "left": 436,
+          "top": 2517,
+          "screenW": 1260,
+          "screenH": 2680,
+          "limitArea": "27.7% 88.6% 72.9% 101.3%",
+          "minSimilarPercent": 90
+        },
+        {
+          "file": "step14_出征_cond2.jpg",
+          "width": 280,
+          "height": 290,
+          "left": 123,
+          "top": 501,
+          "screenW": 1260,
+          "screenH": 2680,
+          "limitArea": "0.8% 9.6% 37.8% 33%",
+          "minSimilarPercent": 90
+        }
+      ],
+      "pos_image": null,
+      "pos_location": {
+        "x": "50.5%",
+        "y": "95.8%"
+      },
+      "color_cond": null,
+      "callbacks": {
+        "afterConditionFail": {
+          "type": "控制执行",
+          "delayUnit": 1,
+          "controlRunType": "jumpTo",
+          "jumpToPosition": "1",
+          "ContinueParentExecute": false
+        },
+        "afterExecFail": {
+          "type": "控制执行",
+          "delayUnit": 1,
+          "controlRunType": "jumpTo",
+          "jumpToPosition": "1",
+          "ContinueParentExecute": false
+        }
+      }
+    },
+    {
+      "step_num": 15,
+      "type": "点击图片",
+      "desc": "判定撞车",
+      "delay": "1",
+      "condition_images": [
+        {
+          "file": "step15_判定撞车_cond.png",
+          "width": 366,
+          "height": 129,
+          "left": 234,
+          "top": 1549,
+          "screenW": 1260,
+          "screenH": 2680,
+          "limitArea": "7.9% 53.5% 50.8% 68.8%",
+          "minSimilarPercent": 90
+        }
+      ],
+      "pos_image": {
+        "file": "step15_判定撞车_click.png",
+        "width": 255,
+        "height": 121,
+        "left": 286,
+        "top": 1557,
+        "screenW": 1260,
+        "screenH": 2680,
+        "minSimilarPercent": 90
+      },
+      "pos_location": null,
+      "color_cond": null,
+      "callbacks": {}
+    },
+    {
+      "step_num": 16,
+      "type": "点击图片",
+      "desc": "返回重启",
+      "delay": "1",
+      "condition_images": [
+        {
+          "file": "step16_返回重启_cond.png",
+          "width": 131,
+          "height": 96,
+          "left": 57,
+          "top": 2517,
+          "screenW": 1260,
+          "screenH": 2680,
+          "limitArea": "0% 90.8% 20% 99.9%",
+          "minSimilarPercent": 90
+        }
+      ],
+      "pos_image": {
+        "file": "step16_返回重启_click.png",
+        "width": 131,
+        "height": 99,
+        "left": 54,
+        "top": 2519,
+        "screenW": 1260,
+        "screenH": 2680,
+        "minSimilarPercent": 90
+      },
+      "pos_location": null,
+      "color_cond": null,
+      "callbacks": {
+        "afterExecSuc": {
+          "type": "控制执行",
+          "delay": "1",
+          "delayUnit": 1,
+          "controlRunType": "jumpTo",
+          "jumpToPosition": "1",
+          "ContinueParentExecute": false
+        }
+      }
+    },
+    {
+      "step_num": 17,
+      "type": "点击",
+      "desc": "治疗",
+      "delay": "1",
+      "condition_images": [
+        {
+          "file": "step17_治疗_cond.png",
+          "width": 129,
+          "height": 120,
+          "left": 185,
+          "top": 2064,
+          "screenW": 1260,
+          "screenH": 2680,
+          "limitArea": "13.2% 76.4% 26.5% 82.1%",
+          "minSimilarPercent": 90
+        }
+      ],
+      "pos_image": null,
+      "pos_location": {
+        "x": "20%",
+        "y": "79.1%"
+      },
+      "color_cond": null,
+      "callbacks": {}
+    },
+    {
+      "step_num": 18,
+      "type": "点击",
+      "desc": "免费治疗",
+      "delay": "1",
+      "condition_images": [
+        {
+          "file": "step18_免费治疗_cond.png",
+          "width": 462,
+          "height": 126,
+          "left": 399,
+          "top": 2002,
+          "screenW": 1260,
+          "screenH": 2680,
+          "limitArea": "25.3% 72.4% 72.4% 80.5%",
+          "minSimilarPercent": 90
+        }
+      ],
+      "pos_image": null,
+      "pos_location": {
+        "x": "50.6%",
+        "y": "76.6%"
+      },
+      "color_cond": null,
+      "callbacks": {}
+    },
+    {
+      "step_num": 19,
+      "type": "点击",
+      "desc": "超额度治疗",
+      "delay": "0",
+      "condition_images": [
+        {
+          "file": "step19_超额度治疗_cond.png",
+          "width": 407,
+          "height": 118,
+          "left": 689,
+          "top": 2005,
+          "screenW": 1260,
+          "screenH": 2680,
+          "limitArea": "48.4% 69.7% 96.9% 83.6%",
+          "minSimilarPercent": 90
+        }
+      ],
+      "pos_image": null,
+      "pos_location": {
+        "x": "70.8%",
+        "y": "76.9%"
+      },
+      "color_cond": null,
+      "callbacks": {}
+    },
+    {
+      "step_num": 20,
+      "type": "点击",
+      "desc": "军团互助",
+      "delay": "0",
+      "condition_images": [
+        {
+          "file": "step20_军团互助_cond.png",
+          "width": 419,
+          "height": 115,
+          "left": 689,
+          "top": 2005,
+          "screenW": 1260,
+          "screenH": 2680,
+          "limitArea": "48.8% 70.5% 95.6% 85.4%",
+          "minSimilarPercent": 90
+        }
+      ],
+      "pos_image": null,
+      "pos_location": {
+        "x": "69.7%",
+        "y": "77.1%"
+      },
+      "color_cond": null,
+      "callbacks": {}
+    },
+    {
+      "step_num": 21,
+      "type": "点击图片",
+      "desc": "退出治疗",
+      "delay": "1",
+      "condition_images": [
+        {
+          "file": "step21_退出治疗_cond.png",
+          "width": 112,
+          "height": 89,
+          "left": 1108,
+          "top": 485,
+          "screenW": 1260,
+          "screenH": 2680,
+          "limitArea": "87.1% 17.9% 97.4% 21.8%",
+          "minSimilarPercent": 90
+        }
+      ],
+      "pos_image": {
+        "file": "step21_退出治疗_click.png",
+        "width": 102,
+        "height": 84,
+        "left": 1104,
+        "top": 490,
+        "screenW": 1260,
+        "screenH": 2680,
+        "minSimilarPercent": 90
+      },
+      "pos_location": null,
+      "color_cond": null,
+      "callbacks": {}
+    }
+  ]
+}

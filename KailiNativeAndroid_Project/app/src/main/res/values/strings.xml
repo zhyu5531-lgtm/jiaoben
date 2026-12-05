@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">锦鲤凯莉助手</string>
+    <string name="acc_service_desc">用于向末日开炮自动识别高级感染体并执行集结点击手势</string>
+</resources>
