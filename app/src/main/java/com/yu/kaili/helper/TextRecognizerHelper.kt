@@ -19,11 +19,13 @@ class TextRecognizerHelper {
     suspend fun findTextInRegion(
         screen: Bitmap,
         targetText: String,
-        limitArea: String?
+        limitArea: String?,
+        anchorH: AnchorH = AnchorH.CENTER,
+        anchorV: AnchorV = AnchorV.CENTER
     ): TextMatch? {
         val screenW = screen.width
         val screenH = screen.height
-        val rect = parseRect(limitArea, screenW, screenH)
+        val rect = ScreenAdapter.mapPercentRect(limitArea, screenW, screenH, anchorH, anchorV, baseExpandPercent = 1.5)
         val rx = rect[0]
         val ry = rect[1]
         val rw = rect[2]
@@ -31,7 +33,21 @@ class TextRecognizerHelper {
         if (rw < 10 || rh < 10) return null
 
         val cropped = Bitmap.createBitmap(screen, rx, ry, rw, rh)
-        val inputImage = InputImage.fromBitmap(cropped, 0)
+        // 低分辨率（720P/1080P）自动放大到 2K 等效清晰度再识别，大幅提升小字/描边字识别率
+        val uiScale = ScreenAdapter.uiScale(screenW, screenH).toFloat()
+        val upscale = if (uiScale < 0.95f) (1.0f / uiScale).coerceAtMost(2.5f) else 1.0f
+        val ocrBitmap = if (upscale > 1.05f) {
+            Bitmap.createScaledBitmap(
+                cropped,
+                (rw * upscale).roundToInt().coerceAtLeast(16),
+                (rh * upscale).roundToInt().coerceAtLeast(16),
+                true
+            )
+        } else {
+            cropped
+        }
+
+        val inputImage = InputImage.fromBitmap(ocrBitmap, 0)
 
         return try {
             suspendCancellableCoroutine { cont ->
@@ -45,8 +61,8 @@ class TextRecognizerHelper {
                                     val box = line.boundingBox
                                     if (box != null) {
                                         found = TextMatch(
-                                            x = rx + box.centerX(),
-                                            y = ry + box.centerY(),
+                                            x = rx + (box.centerX() / upscale).roundToInt(),
+                                            y = ry + (box.centerY() / upscale).roundToInt(),
                                             matchedText = line.text
                                         )
                                         break
@@ -62,22 +78,8 @@ class TextRecognizerHelper {
                     }
             }
         } finally {
+            if (ocrBitmap !== cropped) ocrBitmap.recycle()
             cropped.recycle()
         }
-    }
-
-    private fun parseRect(limitStr: String?, screenW: Int, screenH: Int): IntArray {
-        if (limitStr.isNullOrBlank()) return intArrayOf(0, 0, screenW, screenH)
-        val parts = limitStr.trim().split(Regex("\\s+"))
-        if (parts.size < 4) return intArrayOf(0, 0, screenW, screenH)
-        val p0 = parts[0].replace("%", "").toDoubleOrNull() ?: 0.0
-        val p1 = parts[1].replace("%", "").toDoubleOrNull() ?: 0.0
-        val p2 = parts[2].replace("%", "").toDoubleOrNull() ?: 100.0
-        val p3 = parts[3].replace("%", "").toDoubleOrNull() ?: 100.0
-        val x1 = (p0 / 100.0 * screenW).roundToInt().coerceIn(0, screenW - 1)
-        val y1 = (p1 / 100.0 * screenH).roundToInt().coerceIn(0, screenH - 1)
-        val x2 = (p2 / 100.0 * screenW).roundToInt().coerceIn(x1 + 1, screenW)
-        val y2 = (p3 / 100.0 * screenH).roundToInt().coerceIn(y1 + 1, screenH)
-        return intArrayOf(x1, y1, x2 - x1, y2 - y1)
     }
 }

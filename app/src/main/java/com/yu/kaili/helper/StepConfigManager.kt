@@ -14,11 +14,11 @@ data class StepConfig(
 )
 
 object StepConfigManager {
-    private const val PREF_NAME = "kaili_step_configs_v4"
-    var selectedTestStep: Int = 8
+    private const val PREF_NAME = "kaili_step_configs_v5"
+    var selectedTestStep: Int = 1
 
     private val defaultSteps = listOf(
-        StepConfig(1, "01 点击放大镜", true, 0.5, 0.80, "7.2%,52.7%", ""),
+        StepConfig(1, "01 点击放大镜(识图)", true, 0.5, 0.75, "", "0% 35% 24% 72%"),
         StepConfig(2, "02 点击高级感染体", true, 0.5, 0.78, "", "1% 52.1% 100% 65.9%"),
         StepConfig(3, "03 搜索感染体(OCR)", true, 0.5, 0.80, "搜索", "61.9% 89.9% 98.5% 99.3%"),
         StepConfig(4, "04 集结感染体(图+OCR)", true, 2.0, 0.80, "集结", "34% 30.8% 66.5% 40.1%"),

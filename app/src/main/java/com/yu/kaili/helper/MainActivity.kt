@@ -3,6 +3,7 @@ package com.yu.kaili.helper
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
@@ -15,6 +16,7 @@ import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.CompoundButton
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
@@ -32,7 +34,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var swEatDrumstick: Switch
     private lateinit var swRandomOffset: Switch
 
-    // 实时步骤编辑器控件
+    // 实时步骤编辑器控件（支持展开/收起）
+    private lateinit var btnToggleEditor: Button
+    private lateinit var layoutEditorContent: LinearLayout
     private lateinit var spStepSelector: Spinner
     private lateinit var tvStepModeHint: TextView
     private lateinit var swStepEnabled: Switch
@@ -41,6 +45,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var etStepKeyword: EditText
     private lateinit var etStepRoi: EditText
     private var stepList: List<StepConfig> = emptyList()
+    private var isEditorExpanded = false
 
     private val projectionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -72,6 +77,8 @@ class MainActivity : AppCompatActivity() {
         swEatDrumstick = findViewById(R.id.swEatDrumstick)
         swRandomOffset = findViewById(R.id.swRandomOffset)
 
+        btnToggleEditor = findViewById(R.id.btnToggleEditor)
+        layoutEditorContent = findViewById(R.id.layoutEditorContent)
         spStepSelector = findViewById(R.id.spStepSelector)
         tvStepModeHint = findViewById(R.id.tvStepModeHint)
         swStepEnabled = findViewById(R.id.swStepEnabled)
@@ -80,7 +87,14 @@ class MainActivity : AppCompatActivity() {
         etStepKeyword = findViewById(R.id.etStepKeyword)
         etStepRoi = findViewById(R.id.etStepRoi)
 
-        // 日志框支持内部上下滑动，不被外层 ScrollView 抢手势
+        val toggleAction = View.OnClickListener {
+            isEditorExpanded = !isEditorExpanded
+            layoutEditorContent.visibility = if (isEditorExpanded) View.VISIBLE else View.GONE
+            btnToggleEditor.text = if (isEditorExpanded) "收起 ▲" else "展开 ▼"
+        }
+        btnToggleEditor.setOnClickListener(toggleAction)
+        findViewById<View>(R.id.layoutEditorHeader).setOnClickListener(toggleAction)
+
         tvLog.movementMethod = ScrollingMovementMethod()
         tvLog.setOnTouchListener { v, _ ->
             v.parent.requestDisallowInterceptTouchEvent(true)
@@ -114,13 +128,17 @@ class MainActivity : AppCompatActivity() {
 
             syncCurrentConfig()
             val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-            projectionLauncher.launch(mpm.createScreenCaptureIntent())
+            val captureIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                mpm.createScreenCaptureIntent(MediaProjectionConfig.createConfigForUserChoice())
+            } else {
+                mpm.createScreenCaptureIntent()
+            }
+            projectionLauncher.launch(captureIntent)
         }
 
         ScreenCaptureService.logListener = { msg -> appendLog(msg) }
     }
 
-    /** 任意全局开关变化时立即同步给悬浮窗单步测试和挂机引擎 */
     private fun setupGlobalSwitchSync() {
         val listener = CompoundButton.OnCheckedChangeListener { _, _ ->
             syncCurrentConfig()
@@ -145,30 +163,31 @@ class MainActivity : AppCompatActivity() {
     private fun updateStepModeHint(stepNum: Int) {
         val cfg = ScreenCaptureService.currentConfig
         val hint = when (stepNum) {
+            1 -> "联动状态：全设备识图点击放大镜图标（自动适配手机/平板/模拟器）"
             6 -> if (cfg.queueMax6) {
-                "联动状态：已开【队列上限为6】，挂机时跳过本步（单步测试仍可用）"
+                "联动状态：已开【队列上限为6】，挂机时跳过本步（单步测仍可用）"
             } else {
                 "联动状态：正常启用，识别【行军队列】弹窗并关闭返回"
             }
             7 -> if (cfg.fullQueue) {
-                "联动状态：已开【全队列】，挂机时跳过选凯莉（单步测试仍可用）"
+                "联动状态：满队列滚动发车模式，挂机时跳过选凯莉"
             } else {
-                "联动状态：省体力模式，正常执行选择凯莉队伍"
+                "联动状态：省体力用凯莉模式，正常执行选择凯莉队伍"
             }
             8, 14 -> if (cfg.fullQueue) {
-                "联动状态：全队列模式 → 挂机与单步测试均跳过凯莉头像，直接识别出征"
+                "联动状态：满队列滚动发车 → 挂机与单步测均跳过凯莉头像，直接识别出征"
             } else {
-                "联动状态：省体力模式 → 挂机与单步测试均先校验凯莉头像，再点击出征"
+                "联动状态：省体力用凯莉 → 挂机与单步测均先校验凯莉头像，再点击出征"
             }
             in 11..16 -> if (!cfg.eatDrumstick) {
-                "联动状态：已关【啃鸡腿】，挂机时跳过步骤 11-16（单步测试仍可用）"
+                "联动状态：日常清体力模式，挂机时跳过步骤 11-16（单步测仍可用）"
             } else {
-                "联动状态：啃鸡腿已开启，正常执行自动补体力流程"
+                "联动状态：自动补体力已开启，正常执行啃鸡腿流程"
             }
             else -> if (cfg.fullQueue) {
-                "当前全局模式：全队列模式（修改参数后点保存即实时生效）"
+                "当前全局模式：满队列滚动发车（修改参数后点保存即实时生效）"
             } else {
-                "当前全局模式：省体力选凯莉模式（修改参数后点保存即实时生效）"
+                "当前全局模式：省体力用凯莉（修改参数后点保存即实时生效）"
             }
         }
         tvStepModeHint.text = hint
@@ -178,7 +197,7 @@ class MainActivity : AppCompatActivity() {
         stepList = StepConfigManager.loadAll(this)
         val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, stepList.map { it.name })
         spStepSelector.adapter = adapter
-        spStepSelector.setSelection(7) // 默认定位到 08 出征
+        spStepSelector.setSelection(0) // 默认定位到 01 点击放大镜方便立刻验证新模板
 
         spStepSelector.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {

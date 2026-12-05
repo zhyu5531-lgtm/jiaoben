@@ -127,7 +127,6 @@ class ScreenCaptureService : Service() {
         imageReader?.setOnImageAvailableListener({ reader ->
             val img = reader.acquireLatestImage() ?: return@setOnImageAvailableListener
             try {
-                // 10fps 限流（每 100ms 最多解码 1 帧）
                 val now = System.currentTimeMillis()
                 if (now - lastFrameTimeMs < 100L && latestBitmap != null) {
                     return@setOnImageAvailableListener
@@ -181,14 +180,12 @@ class ScreenCaptureService : Service() {
         val btnTest = view.findViewById<Button>(R.id.btnFloatTest)
         val btnClose = view.findViewById<Button>(R.id.btnFloatClose)
 
-        // 纯按屏幕实际像素缩放，完全无视 DPI；1080P/720P 自动更紧凑
         val unit = when {
             screenWidthPx <= 800 -> (screenWidthPx / 1800f).coerceAtLeast(0.38f)
             screenWidthPx <= 1150 -> screenWidthPx / 1850f
             else -> (screenWidthPx / 1550f).coerceAtMost(1.1f)
         }
 
-        // 黑框背景 40% 不透明度（通透不遮挡），圆角随分辨率缩放
         view.background = makePillBg(Color.parseColor("#660F172A"), 16f * unit)
         val rootPad = (12 * unit).toInt().coerceAtLeast(5)
         view.setPadding(rootPad, rootPad, rootPad, rootPad)

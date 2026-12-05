@@ -29,33 +29,17 @@ class ImageMatcher(private val context: Context) {
         }
     }
 
-    fun parsePercentRect(limitStr: String?, screenW: Int, screenH: Int, expandYPercent: Double = 0.0): IntArray {
-        if (limitStr.isNullOrBlank()) return intArrayOf(0, 0, screenW, screenH)
-        val parts = limitStr.trim().split(Regex("\\s+"))
-        if (parts.size < 4) return intArrayOf(0, 0, screenW, screenH)
-        val p0 = parts[0].replace("%", "").toDoubleOrNull() ?: 0.0
-        val p1 = ((parts[1].replace("%", "").toDoubleOrNull() ?: 0.0) - expandYPercent).coerceAtLeast(0.0)
-        val p2 = parts[2].replace("%", "").toDoubleOrNull() ?: 100.0
-        val p3 = ((parts[3].replace("%", "").toDoubleOrNull() ?: 100.0) + expandYPercent).coerceAtMost(100.0)
-        val x1 = (p0 / 100.0 * screenW).roundToInt().coerceIn(0, screenW - 1)
-        val y1 = (p1 / 100.0 * screenH).roundToInt().coerceIn(0, screenH - 1)
-        val x2 = (p2 / 100.0 * screenW).roundToInt().coerceIn(x1 + 1, screenW)
-        val y2 = (p3 / 100.0 * screenH).roundToInt().coerceIn(y1 + 1, screenH)
-        return intArrayOf(x1, y1, x2 - x1, y2 - y1)
-    }
-
-    /**
-     * 升级版 ZNCC (零均值归一化互相关，等价于 OpenCV TM_CCOEFF_NORMED) + 色彩一致性校验
-     * 彻底解决纯色背景误识别白叉（步骤 06）的问题！
-     */
     fun findTemplate(
         screen: Bitmap,
         tplName: String,
         baseScreenW: Int = 1440,
         limitArea: String? = null,
-        threshold: Double = 0.80
+        threshold: Double = 0.80,
+        anchorH: AnchorH = AnchorH.CENTER,
+        anchorV: AnchorV = AnchorV.CENTER,
+        extraWideScales: Boolean = false
     ): MatchResult? {
-        val detail = findTemplateDetailed(screen, tplName, baseScreenW, limitArea, threshold)
+        val detail = findTemplateDetailed(screen, tplName, baseScreenW, limitArea, threshold, anchorH, anchorV, extraWideScales)
         return if (detail != null && detail.matched) detail else null
     }
 
@@ -64,14 +48,17 @@ class ImageMatcher(private val context: Context) {
         tplName: String,
         baseScreenW: Int = 1440,
         limitArea: String? = null,
-        threshold: Double = 0.80
+        threshold: Double = 0.80,
+        anchorH: AnchorH = AnchorH.CENTER,
+        anchorV: AnchorV = AnchorV.CENTER,
+        extraWideScales: Boolean = false
     ): MatchResult? {
         val rawTpl = loadTemplate(tplName) ?: return null
         val screenW = screen.width
         val screenH = screen.height
-        val baseScale = screenW.toDouble() / baseScreenW.toDouble()
+        val baseScale = ScreenAdapter.uiScale(screenW, screenH) * (1440.0 / baseScreenW.toDouble())
 
-        val rect = parsePercentRect(limitArea, screenW, screenH, expandYPercent = 1.5)
+        val rect = ScreenAdapter.mapPercentRect(limitArea, screenW, screenH, anchorH, anchorV, baseExpandPercent = 1.5)
         val rx = rect[0]
         val ry = rect[1]
         val rw = rect[2]
@@ -80,7 +67,13 @@ class ImageMatcher(private val context: Context) {
         val roiPixels = IntArray(rw * rh)
         screen.getPixels(roiPixels, 0, rw, rx, ry, rw, rh)
 
-        val scales = listOf(baseScale, baseScale * 0.95, baseScale * 1.05)
+        val scales = if (extraWideScales) {
+            listOf(baseScale, baseScale * 0.88, baseScale * 1.12, baseScale * 0.75, baseScale * 1.28, baseScale * 1.45, baseScale * 0.62)
+        } else {
+            listOf(baseScale, baseScale * 0.94, baseScale * 1.06, baseScale * 0.88, baseScale * 1.12)
+        }
+        val effectiveThreshold = if (min(screenW, screenH) <= 900) (threshold - 0.03).coerceAtLeast(0.65) else threshold
+        val coarseStride = if (min(screenW, screenH) < 1000) 2 else 3
         var bestOverall: MatchResult? = null
 
         for (sc in scales) {
@@ -94,7 +87,7 @@ class ImageMatcher(private val context: Context) {
                 rawTpl
             }
 
-            val res = matchSingleScaleZncc(roiPixels, rw, rh, rx, ry, tpl, threshold)
+            val res = matchSingleScaleZncc(roiPixels, rw, rh, rx, ry, tpl, effectiveThreshold, coarseStride)
             if (tpl !== rawTpl) tpl.recycle()
 
             if (res != null) {
@@ -109,7 +102,7 @@ class ImageMatcher(private val context: Context) {
 
     private fun matchSingleScaleZncc(
         roiPixels: IntArray, rw: Int, rh: Int, rx: Int, ry: Int,
-        tpl: Bitmap, threshold: Double
+        tpl: Bitmap, threshold: Double, coarseStride: Int = 3
     ): MatchResult? {
         val tw = tpl.width
         val th = tpl.height
@@ -134,12 +127,11 @@ class ImageMatcher(private val context: Context) {
                     bestCoarseX = dx
                     bestCoarseY = dy
                 }
-                dx += 3
+                dx += coarseStride
             }
-            dy += 3
+            dy += coarseStride
         }
 
-        // 精细搜索最佳点附近 ±3px
         var bestFineScore = bestCoarseScore
         var bestFineX = bestCoarseX
         var bestFineY = bestCoarseY
@@ -161,10 +153,6 @@ class ImageMatcher(private val context: Context) {
         return MatchResult(cx, cy, bestFineScore, bestFineScore >= threshold)
     }
 
-    /**
-     * 综合 ZNCC 结构相关系数 (70%) + RGB 绝对色差相似度 (30%)
-     * 既防纯色背景误触，又防反色/异色图形误触
-     */
     private fun computeZnccScore(
         roi: IntArray, roiStride: Int,
         startX: Int, startY: Int,
@@ -218,7 +206,6 @@ class ImageMatcher(private val context: Context) {
         val varR = sumRR - n * meanR * meanR
         val varT = sumTT - n * meanT * meanT
 
-        // 如果屏幕局部是一片毫无纹理的纯色背景，直接判 0，杜绝误触
         if (varR < 15.0 * n || varT < 15.0 * n) return 0.0
 
         val cov = sumRT - n * meanR * meanT
@@ -231,7 +218,9 @@ class ImageMatcher(private val context: Context) {
         screen: Bitmap,
         limitArea: String,
         targetHex: String = "#5691cb",
-        similarPercent: Int = 72
+        similarPercent: Int = 72,
+        anchorH: AnchorH = AnchorH.CENTER,
+        anchorV: AnchorV = AnchorV.CENTER
     ): Boolean {
         val targetColor = try { Color.parseColor(targetHex) } catch (_: Exception) { Color.parseColor("#5691cb") }
         val tr = Color.red(targetColor)
@@ -239,7 +228,7 @@ class ImageMatcher(private val context: Context) {
         val tb = Color.blue(targetColor)
         val maxAllowedDiff = ((100 - similarPercent) / 100.0 * 255.0).roundToInt()
 
-        val rect = parsePercentRect(limitArea, screen.width, screen.height)
+        val rect = ScreenAdapter.mapPercentRect(limitArea, screen.width, screen.height, anchorH, anchorV, baseExpandPercent = 1.5)
         val pixels = IntArray(rect[2] * rect[3])
         screen.getPixels(pixels, 0, rect[2], rect[0], rect[1], rect[2], rect[3])
         for (i in pixels.indices step 2) {
