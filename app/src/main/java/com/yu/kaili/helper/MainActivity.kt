@@ -18,6 +18,8 @@ import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var btnAccessibility: Button
+    private lateinit var btnOverlay: Button
     private lateinit var tvLog: TextView
     private lateinit var swQueue6: Switch
     private lateinit var swSaveStamina: Switch
@@ -37,7 +39,6 @@ class MainActivity : AppCompatActivity() {
             } else {
                 startService(serviceIntent)
             }
-            appendLog("屏幕捕获与离线 OCR 已就绪，悬浮窗已开启。")
         } else {
             Toast.makeText(this, "未授予录屏权限，无法识别游戏画面", Toast.LENGTH_SHORT).show()
         }
@@ -47,17 +48,19 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        btnAccessibility = findViewById(R.id.btnAccessibility)
+        btnOverlay = findViewById(R.id.btnOverlay)
         tvLog = findViewById(R.id.tvLog)
         swQueue6 = findViewById(R.id.swQueue6)
         swSaveStamina = findViewById(R.id.swSaveStamina)
         swRandomOffset = findViewById(R.id.swRandomOffset)
         etThreshold = findViewById(R.id.etThreshold)
 
-        findViewById<Button>(R.id.btnAccessibility).setOnClickListener {
+        btnAccessibility.setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
 
-        findViewById<Button>(R.id.btnOverlay).setOnClickListener {
+        btnOverlay.setOnClickListener {
             if (!Settings.canDrawOverlays(this)) {
                 val intent = Intent(
                     Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -71,7 +74,7 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnStartCapture).setOnClickListener {
             if (AutoClickAccessibilityService.instance == null) {
-                Toast.makeText(this, "请先点击第1步开启无障碍服务！", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "无障碍未连接！请点第1步关闭再重开一次", Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
             if (!Settings.canDrawOverlays(this)) {
@@ -96,7 +99,17 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        val accReady = AutoClickAccessibilityService.instance != null
+        btnAccessibility.text = if (accReady) "1. 无障碍点击服务 [已连接]" else "1. 开启无障碍点击服务 [未连接]"
+        val ovReady = Settings.canDrawOverlays(this)
+        btnOverlay.text = if (ovReady) "2. 悬浮窗显示权限 [已授予]" else "2. 授予悬浮窗显示权限 [未授予]"
+    }
+
     private fun appendLog(msg: String) {
-        tvLog.append("$msg\n")
+        runOnUiThread {
+            tvLog.append("$msg\n")
+        }
     }
 }
