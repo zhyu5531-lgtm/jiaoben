@@ -14,22 +14,22 @@ data class StepConfig(
 )
 
 object StepConfigManager {
-    private const val PREF_NAME = "kaili_step_configs_v6"
+    private const val PREF_NAME = "kaili_step_configs_v7"
     var selectedTestStep: Int = 1
 
     private val advancedDefaults = listOf(
         StepConfig(1, "01 点击放大镜(识图)", true, 0.5, 0.75, "", "0% 30% 20% 80%"),
         StepConfig(2, "02 点击高级感染体", true, 0.5, 0.78, "", "0% 50% 100% 80%"),
         StepConfig(3, "03 搜索感染体(OCR)", true, 0.5, 0.80, "搜索", "60% 80% 100% 100%"),
-        StepConfig(4, "04 集结感染体(图+OCR)", true, 2.0, 0.80, "集结", "30% 20% 70% 60%"),
+        StepConfig(4, "04 集结感染体(图+OCR)", true, 2.0, 0.80, "集结", "30% 30% 70% 45%"),
         StepConfig(5, "05 发起集结(OCR)", true, 0.5, 0.80, "发起集结", "25% 60% 75% 75%"),
         StepConfig(6, "06 判定队列(防误触)", true, 0.5, 0.82, "行军队列", "75% 25% 100% 40%"),
         StepConfig(7, "07 选择凯莉队伍", true, 0.5, 0.80, "", "0% 70% 100% 90%"),
         StepConfig(8, "08 出征(随模式切换)", true, 1.5, 0.80, "出征", "25% 90% 75% 100%"),
         StepConfig(9, "09 判定撞车", true, 0.5, 0.82, "", "10% 45% 60% 60%"),
         StepConfig(10, "10 返回重启", true, 0.5, 0.82, "", "0% 70% 20% 100%"),
-        StepConfig(11, "11 使用鸡腿(色+图)", true, 0.5, 0.80, "#5691cb", "60% 30% 95% 40%"),
-        StepConfig(12, "12 补满鸡腿", true, 0.5, 0.72, "", "40% 30% 70% 40%"),
+        StepConfig(11, "11 使用鸡腿(纯蓝找色)", true, 0.5, 0.65, "#5691cb", "50% 20% 95% 50%"),
+        StepConfig(12, "12 补满鸡腿(OCR)", true, 0.5, 0.80, "x1", "40% 30% 70% 40%"),
         StepConfig(13, "13 退出界面", true, 0.5, 0.82, "", "80% 0% 100% 30%"),
         StepConfig(14, "14 补体力再出征", true, 1.0, 0.80, "出征", "0% 70% 100% 90%"),
         StepConfig(15, "15 判定撞车", true, 0.5, 0.82, "", "10% 45% 60% 60%"),
@@ -49,8 +49,8 @@ object StepConfigManager {
         StepConfig(5, "05 判定队列(防误触)", true, 0.5, 0.82, "行军队列", "75% 25% 100% 40%"),
         StepConfig(6, "06 选择凯莉队伍", true, 0.5, 0.80, "", "0% 70% 100% 90%"),
         StepConfig(7, "07 出征(15次重选/随模式)", true, 1.5, 0.80, "出征", "25% 90% 75% 100%"),
-        StepConfig(8, "08 使用鸡腿(色+图)", true, 0.5, 0.80, "#5691cb", "60% 30% 95% 40%"),
-        StepConfig(9, "09 补满鸡腿", true, 0.5, 0.72, "", "40% 30% 70% 40%"),
+        StepConfig(8, "08 使用鸡腿(纯蓝找色)", true, 0.5, 0.65, "#5691cb", "50% 20% 95% 50%"),
+        StepConfig(9, "09 补满鸡腿(OCR)", true, 0.5, 0.80, "x1", "40% 30% 70% 40%"),
         StepConfig(10, "10 退出界面(回07再出征)", true, 0.5, 0.82, "", "80% 0% 100% 30%"),
         StepConfig(11, "11 点击治疗", true, 0.5, 0.78, "", "70% 50% 100% 100%"),
         StepConfig(12, "12 免费治疗", true, 0.5, 0.82, "", "25% 70% 80% 90%"),

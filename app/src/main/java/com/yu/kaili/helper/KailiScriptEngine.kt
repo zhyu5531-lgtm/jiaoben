@@ -130,15 +130,22 @@ class KailiScriptEngine(
             7 -> testMarchStep(bmp, 7, "step08_出征_cond.jpg", sc, config)
             8 -> {
                 val prefix = if (!config.eatDrumstick) "[日常清体力] " else ""
-                val hasC = matcher.checkColorInRegion(bmp, sc.roi, sc.keyword.ifBlank { "#5691cb" }, 72, AnchorH.CENTER, AnchorV.CENTER)
-                val mImg = matcher.findTemplateDetailed(bmp, "step11_使用鸡腿_click.png", 1440, sc.roi, sc.threshold, AnchorH.CENTER, AnchorV.CENTER)
-                val sStr = String.format(Locale.US, "%.2f", mImg?.score ?: 0.0)
-                if (hasC && mImg != null && mImg.matched) {
-                    tapPoint(mImg.x, mImg.y, config)
-                    "${prefix}测08命中鸡腿: 色=OK 图=$sStr"
-                } else "${prefix}测08未中: 色=$hasC 图=$sStr"
+                val simPct = (sc.threshold * 100).roundToInt().coerceIn(45, 95)
+                val mCol = matcher.findColorCenterInRegion(bmp, sc.roi.ifBlank { "50% 20% 95% 50%" }, sc.keyword.ifBlank { "#5691cb" }, simPct, AnchorH.CENTER, AnchorV.CENTER, strictBlueGuard = true)
+                val pctStr = String.format(Locale.US, "%.1f%%", (mCol?.score ?: 0.0) * 100.0)
+                if (mCol != null && mCol.matched) {
+                    tapPoint(mCol.x, mCol.y, config)
+                    "${prefix}测08命中蓝按钮: 占比$pctStr"
+                } else "${prefix}测08未中蓝按钮: 占比$pctStr(阈${simPct}%)"
             }
-            9 -> (if (!config.eatDrumstick) "[日常清体力] " else "") + testImgPair(bmp, "step12_补满鸡腿_cond.png", "step12_补满鸡腿_click.png", sc, config, AnchorH.CENTER, AnchorV.CENTER)
+            9 -> {
+                val prefix = if (!config.eatDrumstick) "[日常清体力] " else ""
+                val mTxt = ocr.findMultiplierTextInRegion(bmp, sc.keyword.ifBlank { "x1" }, sc.roi.ifBlank { "40% 30% 70% 40%" }, AnchorH.CENTER, AnchorV.CENTER)
+                if (mTxt != null) {
+                    tapPoint(mTxt.x, mTxt.y, config)
+                    "${prefix}测09命中补满: ${mTxt.matchedText}"
+                } else "${prefix}测09未识别到 x+数字"
+            }
             10 -> (if (!config.eatDrumstick) "[日常清体力] " else "") + testImgPair(bmp, "step13_退出界面_cond.png", "step13_退出界面_click.png", sc, config, AnchorH.RIGHT, AnchorV.TOP)
             11 -> testImgPair(bmp, "step17_治疗_cond.png", "step17_治疗_click.png", sc, config, AnchorH.RIGHT, AnchorV.CENTER)
             12 -> testFreeHeal(bmp, sc, config, "12")
@@ -176,15 +183,22 @@ class KailiScriptEngine(
             10 -> testImgPair(bmp, "step10_返回重启_cond.png", "step10_返回重启_click.png", sc, config, AnchorH.LEFT, AnchorV.BOTTOM)
             11 -> {
                 val prefix = if (!config.eatDrumstick) "[日常清体力] " else ""
-                val hasC = matcher.checkColorInRegion(bmp, sc.roi, sc.keyword.ifBlank { "#5691cb" }, 72, AnchorH.CENTER, AnchorV.CENTER)
-                val mImg = matcher.findTemplateDetailed(bmp, "step11_使用鸡腿_click.png", 1440, sc.roi, sc.threshold, AnchorH.CENTER, AnchorV.CENTER)
-                val sStr = String.format(Locale.US, "%.2f", mImg?.score ?: 0.0)
-                if (hasC && mImg != null && mImg.matched) {
-                    tapPoint(mImg.x, mImg.y, config)
-                    "${prefix}测11命中鸡腿: 色=OK 图=$sStr"
-                } else "${prefix}测11未中: 色=$hasC 图=$sStr"
+                val simPct = (sc.threshold * 100).roundToInt().coerceIn(45, 95)
+                val mCol = matcher.findColorCenterInRegion(bmp, sc.roi.ifBlank { "50% 20% 95% 50%" }, sc.keyword.ifBlank { "#5691cb" }, simPct, AnchorH.CENTER, AnchorV.CENTER, strictBlueGuard = true)
+                val pctStr = String.format(Locale.US, "%.1f%%", (mCol?.score ?: 0.0) * 100.0)
+                if (mCol != null && mCol.matched) {
+                    tapPoint(mCol.x, mCol.y, config)
+                    "${prefix}测11命中蓝按钮: 占比$pctStr"
+                } else "${prefix}测11未中蓝按钮: 占比$pctStr(阈${simPct}%)"
             }
-            12 -> (if (!config.eatDrumstick) "[日常清体力] " else "") + testImgPair(bmp, "step12_补满鸡腿_cond.png", "step12_补满鸡腿_click.png", sc, config, AnchorH.CENTER, AnchorV.CENTER)
+            12 -> {
+                val prefix = if (!config.eatDrumstick) "[日常清体力] " else ""
+                val mTxt = ocr.findMultiplierTextInRegion(bmp, sc.keyword.ifBlank { "x1" }, sc.roi.ifBlank { "40% 30% 70% 40%" }, AnchorH.CENTER, AnchorV.CENTER)
+                if (mTxt != null) {
+                    tapPoint(mTxt.x, mTxt.y, config)
+                    "${prefix}测12命中补满: ${mTxt.matchedText}"
+                } else "${prefix}测12未识别到 x+数字"
+            }
             13 -> (if (!config.eatDrumstick) "[日常清体力] " else "") + testImgPair(bmp, "step13_退出界面_cond.png", "step13_退出界面_click.png", sc, config, AnchorH.RIGHT, AnchorV.TOP)
             14 -> (if (!config.eatDrumstick) "[日常清体力] " else "") + testMarchStep(bmp, 14, "step14_出征_cond.jpg", sc, config)
             15 -> (if (!config.eatDrumstick) "[日常清体力] " else "") + testImgPair(bmp, "step15_判定撞车_cond.png", "step15_判定撞车_click.png", sc, config, AnchorH.CENTER, AnchorV.CENTER)
@@ -432,9 +446,9 @@ class KailiScriptEngine(
             if (s8.enabled) {
                 waitBeforeStep(s8.preDelaySec, config)
                 val bmp8 = screenProvider() ?: return
-                val hasColor = matcher.checkColorInRegion(bmp8, s8.roi, s8.keyword.ifBlank { "#5691cb" }, 72, AnchorH.CENTER, AnchorV.CENTER)
-                val click8 = if (hasColor) matcher.findTemplate(bmp8, "step11_使用鸡腿_click.png", 1440, s8.roi, s8.threshold, AnchorH.CENTER, AnchorV.CENTER) else null
-                if (click8 != null) {
+                val simPct8 = (s8.threshold * 100).roundToInt().coerceIn(45, 95)
+                val click8 = matcher.findColorCenterInRegion(bmp8, s8.roi.ifBlank { "50% 20% 95% 50%" }, s8.keyword.ifBlank { "#5691cb" }, simPct8, AnchorH.CENTER, AnchorV.CENTER, strictBlueGuard = true)
+                if (click8 != null && click8.matched) {
                     statusCallback(s8.name, loopCount)
                     tapPoint(click8.x, click8.y, config)
                 } else {
@@ -442,7 +456,18 @@ class KailiScriptEngine(
                 }
             }
 
-            clickImageStep(StepConfigManager.get(context, 9, true), "step12_补满鸡腿_cond.png", "step12_补满鸡腿_click.png", "28.1% 18.2% 95.3% 55.2%", config, AnchorH.CENTER, AnchorV.CENTER)
+            val s9 = StepConfigManager.get(context, 9, true)
+            if (s9.enabled) {
+                waitBeforeStep(s9.preDelaySec, config)
+                val bmp9 = screenProvider()
+                if (bmp9 != null) {
+                    val m9 = ocr.findMultiplierTextInRegion(bmp9, s9.keyword.ifBlank { "x1" }, s9.roi.ifBlank { "40% 30% 70% 40%" }, AnchorH.CENTER, AnchorV.CENTER)
+                    if (m9 != null) {
+                        statusCallback("${s9.name} (${m9.matchedText})", loopCount)
+                        tapPoint(m9.x, m9.y, config)
+                    }
+                }
+            }
             if (clickImageStep(StepConfigManager.get(context, 10, true), "step13_退出界面_cond.png", "step13_退出界面_click.png", null, config, AnchorH.RIGHT, AnchorV.TOP)) {
                 // 补完鸡腿退出后，回到 07 再次点击出征
                 if (s7.enabled) {
@@ -598,9 +623,9 @@ class KailiScriptEngine(
             if (s11.enabled) {
                 waitBeforeStep(s11.preDelaySec, config)
                 val bmp11 = screenProvider() ?: return
-                val hasColor = matcher.checkColorInRegion(bmp11, s11.roi, s11.keyword.ifBlank { "#5691cb" }, 72, AnchorH.CENTER, AnchorV.CENTER)
-                val click11 = if (hasColor) matcher.findTemplate(bmp11, "step11_使用鸡腿_click.png", 1440, s11.roi, s11.threshold, AnchorH.CENTER, AnchorV.CENTER) else null
-                if (click11 != null) {
+                val simPct11 = (s11.threshold * 100).roundToInt().coerceIn(45, 95)
+                val click11 = matcher.findColorCenterInRegion(bmp11, s11.roi.ifBlank { "50% 20% 95% 50%" }, s11.keyword.ifBlank { "#5691cb" }, simPct11, AnchorH.CENTER, AnchorV.CENTER, strictBlueGuard = true)
+                if (click11 != null && click11.matched) {
                     statusCallback(s11.name, loopCount)
                     tapPoint(click11.x, click11.y, config)
                 } else {
@@ -608,7 +633,18 @@ class KailiScriptEngine(
                 }
             }
 
-            clickImageStep(StepConfigManager.get(context, 12, false), "step12_补满鸡腿_cond.png", "step12_补满鸡腿_click.png", "28.1% 18.2% 95.3% 55.2%", config, AnchorH.CENTER, AnchorV.CENTER)
+            val s12 = StepConfigManager.get(context, 12, false)
+            if (s12.enabled) {
+                waitBeforeStep(s12.preDelaySec, config)
+                val bmp12 = screenProvider()
+                if (bmp12 != null) {
+                    val m12 = ocr.findMultiplierTextInRegion(bmp12, s12.keyword.ifBlank { "x1" }, s12.roi.ifBlank { "40% 30% 70% 40%" }, AnchorH.CENTER, AnchorV.CENTER)
+                    if (m12 != null) {
+                        statusCallback("${s12.name} (${m12.matchedText})", loopCount)
+                        tapPoint(m12.x, m12.y, config)
+                    }
+                }
+            }
             clickImageStep(StepConfigManager.get(context, 13, false), "step13_退出界面_cond.png", "step13_退出界面_click.png", null, config, AnchorH.RIGHT, AnchorV.TOP)
 
             val s14 = StepConfigManager.get(context, 14, false)

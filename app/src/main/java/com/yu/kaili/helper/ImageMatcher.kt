@@ -242,4 +242,69 @@ class ImageMatcher(private val context: Context) {
         }
         return false
     }
+
+    fun findColorCenterInRegion(
+        screen: Bitmap,
+        limitArea: String,
+        targetHex: String = "#5691cb",
+        similarPercent: Int = 65,
+        anchorH: AnchorH = AnchorH.CENTER,
+        anchorV: AnchorV = AnchorV.CENTER,
+        strictBlueGuard: Boolean = true,
+        minAreaRatio: Double = 0.012
+    ): MatchResult? {
+        val targetColor = try { Color.parseColor(targetHex) } catch (_: Exception) { Color.parseColor("#5691cb") }
+        val tr = Color.red(targetColor)
+        val tg = Color.green(targetColor)
+        val tb = Color.blue(targetColor)
+        val maxAllowedDiff = ((100 - similarPercent.coerceIn(45, 95)) / 100.0 * 255.0).roundToInt()
+        val enforceBlue = strictBlueGuard && (tb > tr + 25)
+
+        val rect = ScreenAdapter.mapPercentRect(limitArea, screen.width, screen.height, anchorH, anchorV, baseExpandPercent = 1.0)
+        val rx = rect[0]
+        val ry = rect[1]
+        val rw = rect[2]
+        val rh = rect[3]
+        if (rw < 8 || rh < 8) return null
+
+        val pixels = IntArray(rw * rh)
+        screen.getPixels(pixels, 0, rw, rx, ry, rw, rh)
+
+        var matchCount = 0L
+        var totalSamples = 0L
+        var sumX = 0L
+        var sumY = 0L
+
+        var y = 0
+        while (y < rh) {
+            val rowOffset = y * rw
+            var x = 0
+            while (x < rw) {
+                totalSamples++
+                val c = pixels[rowOffset + x]
+                val r = (c shr 16) and 0xFF
+                val g = (c shr 8) and 0xFF
+                val b = c and 0xFF
+                val nearTarget = abs(r - tr) <= maxAllowedDiff &&
+                    abs(g - tg) <= maxAllowedDiff &&
+                    abs(b - tb) <= maxAllowedDiff
+                val passBlueGuard = !enforceBlue || (b - r >= 35 && b - g >= 15 && b >= 140)
+                if (nearTarget && passBlueGuard) {
+                    matchCount++
+                    sumX += (rx + x)
+                    sumY += (ry + y)
+                }
+                x += 2
+            }
+            y += 2
+        }
+
+        val ratio = matchCount.toDouble() / max(1L, totalSamples).toDouble()
+        val matched = ratio >= minAreaRatio && matchCount >= 40L
+        return if (matchCount > 0L) {
+            MatchResult((sumX / matchCount).toInt(), (sumY / matchCount).toInt(), ratio, matched)
+        } else {
+            MatchResult(rx + rw / 2, ry + rh / 2, 0.0, false)
+        }
+    }
 }

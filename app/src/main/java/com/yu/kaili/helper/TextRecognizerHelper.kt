@@ -82,4 +82,77 @@ class TextRecognizerHelper {
             cropped.recycle()
         }
     }
+
+    suspend fun findMultiplierTextInRegion(
+        screen: Bitmap,
+        keyword: String,
+        limitArea: String?,
+        anchorH: AnchorH = AnchorH.CENTER,
+        anchorV: AnchorV = AnchorV.CENTER
+    ): TextMatch? {
+        val screenW = screen.width
+        val screenH = screen.height
+        val rect = ScreenAdapter.mapPercentRect(limitArea, screenW, screenH, anchorH, anchorV, baseExpandPercent = 1.5)
+        val rx = rect[0]
+        val ry = rect[1]
+        val rw = rect[2]
+        val rh = rect[3]
+        if (rw < 10 || rh < 10) return null
+
+        val cropped = Bitmap.createBitmap(screen, rx, ry, rw, rh)
+        val uiScale = ScreenAdapter.uiScale(screenW, screenH).toFloat()
+        val upscale = if (uiScale < 0.95f) (1.0f / uiScale).coerceAtMost(2.5f) else 1.0f
+        val ocrBitmap = if (upscale > 1.05f) {
+            Bitmap.createScaledBitmap(
+                cropped,
+                (rw * upscale).roundToInt().coerceAtLeast(16),
+                (rh * upscale).roundToInt().coerceAtLeast(16),
+                true
+            )
+        } else {
+            cropped
+        }
+
+        val inputImage = InputImage.fromBitmap(ocrBitmap, 0)
+        val kw = keyword.trim().lowercase()
+        val multRegex = Regex("[x×*]\\d+")
+
+        return try {
+            suspendCancellableCoroutine { cont ->
+                recognizer.process(inputImage)
+                    .addOnSuccessListener { visionText ->
+                        var found: TextMatch? = null
+                        for (block in visionText.textBlocks) {
+                            for (line in block.lines) {
+                                val normalized = line.text.replace(" ", "").lowercase()
+                                val isMatch = if (kw.isEmpty() || kw == "x" || kw == "x1" || kw == "×") {
+                                    multRegex.containsMatchIn(normalized)
+                                } else {
+                                    normalized.contains(kw) || (kw.startsWith("x") && multRegex.containsMatchIn(normalized))
+                                }
+                                if (isMatch) {
+                                    val box = line.boundingBox
+                                    if (box != null) {
+                                        found = TextMatch(
+                                            x = rx + (box.centerX() / upscale).roundToInt(),
+                                            y = ry + (box.centerY() / upscale).roundToInt(),
+                                            matchedText = line.text
+                                        )
+                                        break
+                                    }
+                                }
+                            }
+                            if (found != null) break
+                        }
+                        if (cont.isActive) cont.resume(found)
+                    }
+                    .addOnFailureListener {
+                        if (cont.isActive) cont.resume(null)
+                    }
+            }
+        } finally {
+            if (ocrBitmap !== cropped) ocrBitmap.recycle()
+            cropped.recycle()
+        }
+    }
 }
