@@ -15,7 +15,7 @@
         android:lineSpacingExtra="2dp"
         android:maxLines="2"
         android:maxWidth="230dp"
-        android:text="待机中 · 0轮"
+        android:text="待机中 · 发车0"
         android:textColor="#F8FAFC"
         android:textSize="12sp"
         android:textStyle="bold" />

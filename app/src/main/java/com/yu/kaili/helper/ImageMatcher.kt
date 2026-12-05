@@ -307,4 +307,48 @@ class ImageMatcher(private val context: Context) {
             MatchResult(rx + rw / 2, ry + rh / 2, 0.0, false)
         }
     }
+
+    fun blueRatioAroundPoint(
+        screen: Bitmap,
+        cx: Int,
+        cy: Int,
+        targetHex: String = "#5691cb",
+        similarPercent: Int = 65,
+        strictBlueGuard: Boolean = true
+    ): Double {
+        val targetColor = try { Color.parseColor(targetHex) } catch (_: Exception) { Color.parseColor("#5691cb") }
+        val tr = Color.red(targetColor)
+        val tg = Color.green(targetColor)
+        val tb = Color.blue(targetColor)
+        val maxAllowedDiff = ((100 - similarPercent.coerceIn(45, 95)) / 100.0 * 255.0).roundToInt()
+        val enforceBlue = strictBlueGuard && (tb > tr + 25)
+
+        val scale = ScreenAdapter.uiScale(screen.width, screen.height)
+        val radX = max(16, (54.0 * scale).roundToInt())
+        val radY = max(10, (28.0 * scale).roundToInt())
+        val rx = (cx - radX).coerceIn(0, screen.width - 1)
+        val ry = (cy - radY).coerceIn(0, screen.height - 1)
+        val rw = ((cx + radX).coerceIn(0, screen.width) - rx).coerceAtLeast(1)
+        val rh = ((cy + radY).coerceIn(0, screen.height) - ry).coerceAtLeast(1)
+
+        val pixels = IntArray(rw * rh)
+        screen.getPixels(pixels, 0, rw, rx, ry, rw, rh)
+        var matchCount = 0
+        var total = 0
+        var i = 0
+        while (i < pixels.size) {
+            total++
+            val c = pixels[i]
+            val r = (c shr 16) and 0xFF
+            val g = (c shr 8) and 0xFF
+            val b = c and 0xFF
+            val nearTarget = abs(r - tr) <= maxAllowedDiff &&
+                abs(g - tg) <= maxAllowedDiff &&
+                abs(b - tb) <= maxAllowedDiff
+            val passBlueGuard = !enforceBlue || (b - r >= 35 && b - g >= 15 && b >= 140)
+            if (nearTarget && passBlueGuard) matchCount++
+            i += 2
+        }
+        return if (total > 0) matchCount.toDouble() / total.toDouble() else 0.0
+    }
 }

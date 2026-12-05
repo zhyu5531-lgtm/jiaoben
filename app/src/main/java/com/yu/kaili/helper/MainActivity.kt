@@ -37,6 +37,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var swQueue6: Switch
     private lateinit var swFullQueue: Switch
     private lateinit var swEatDrumstick: Switch
+    private lateinit var swAutoHeal: Switch
     private lateinit var swRandomOffset: Switch
 
     private lateinit var btnToggleEditor: Button
@@ -82,6 +83,7 @@ class MainActivity : AppCompatActivity() {
         swQueue6 = findViewById(R.id.swQueue6)
         swFullQueue = findViewById(R.id.swFullQueue)
         swEatDrumstick = findViewById(R.id.swEatDrumstick)
+        swAutoHeal = findViewById(R.id.swAutoHeal)
         swRandomOffset = findViewById(R.id.swRandomOffset)
 
         btnToggleEditor = findViewById(R.id.btnToggleEditor)
@@ -198,6 +200,7 @@ class MainActivity : AppCompatActivity() {
         swQueue6.setOnCheckedChangeListener(listener)
         swFullQueue.setOnCheckedChangeListener(listener)
         swEatDrumstick.setOnCheckedChangeListener(listener)
+        swAutoHeal.setOnCheckedChangeListener(listener)
         swRandomOffset.setOnCheckedChangeListener(listener)
         syncCurrentConfig()
     }
@@ -208,6 +211,7 @@ class MainActivity : AppCompatActivity() {
             queueMax6 = swQueue6.isChecked,
             fullQueue = swFullQueue.isChecked,
             eatDrumstick = swEatDrumstick.isChecked,
+            autoHeal = swAutoHeal.isChecked,
             randomOffset = swRandomOffset.isChecked
         )
     }
@@ -221,7 +225,8 @@ class MainActivity : AppCompatActivity() {
                 5 -> if (cfg.queueMax6) "[$modeTag] 已开【队列上限为6】，挂机时跳过本步" else "[$modeTag] 识别【行军队列】弹窗并关闭返回"
                 6 -> if (cfg.fullQueue) "[$modeTag] 满队列滚动发车，挂机时跳过选凯莉" else "[$modeTag] 省体力用凯莉，正常选择凯莉队伍"
                 7 -> if (cfg.fullQueue) "[$modeTag] 满队列滚动发车 → 跳过凯莉头像，直接识别出征" else "[$modeTag] 省体力用凯莉 → 校验头像(满15次返回重启)"
-                in 8..10 -> if (!cfg.eatDrumstick) "[$modeTag] 日常清体力模式，挂机时跳过步骤 08-10" else "[$modeTag] 自动补体力已开启，补完自动再出征"
+                in 8..10 -> if (!cfg.eatDrumstick) "[$modeTag] 日常刷体/体力清空为止，挂机时跳过步骤 08-10" else "[$modeTag] 自动补体力已开启（蓝色+使用），补完自动再出征"
+                in 11..15 -> if (!cfg.autoHeal) "[$modeTag] 自动治疗已关闭，挂机时跳过最后5步治疗" else "[$modeTag] 自动治疗已开启，正常执行治疗步骤"
                 else -> "[$modeTag] 修改参数后点保存即实时生效"
             }
         } else {
@@ -230,7 +235,8 @@ class MainActivity : AppCompatActivity() {
                 6 -> if (cfg.queueMax6) "[$modeTag] 已开【队列上限为6】，挂机时跳过本步" else "[$modeTag] 识别【行军队列】弹窗并关闭返回"
                 7 -> if (cfg.fullQueue) "[$modeTag] 满队列滚动发车，挂机时跳过选凯莉" else "[$modeTag] 省体力用凯莉，正常选择凯莉队伍"
                 8, 14 -> if (cfg.fullQueue) "[$modeTag] 满队列滚动发车 → 跳过凯莉头像，直接识别出征" else "[$modeTag] 省体力用凯莉 → 校验凯莉头像(满10次重启)"
-                in 11..16 -> if (!cfg.eatDrumstick) "[$modeTag] 日常清体力模式，挂机时跳过步骤 11-16" else "[$modeTag] 自动补体力已开启，正常执行啃鸡腿"
+                in 11..16 -> if (!cfg.eatDrumstick) "[$modeTag] 日常刷体/体力清空为止，挂机时跳过步骤 11-16" else "[$modeTag] 自动补体力已开启（蓝色+使用），正常执行啃鸡腿"
+                in 17..21 -> if (!cfg.autoHeal) "[$modeTag] 自动治疗已关闭，挂机时跳过最后5步治疗" else "[$modeTag] 自动治疗已开启，正常执行治疗步骤"
                 else -> "[$modeTag] 修改参数后点保存即实时生效"
             }
         }

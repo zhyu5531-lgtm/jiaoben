@@ -152,7 +152,16 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:checked="true"
-                android:text="啃鸡腿（开启=自动补体力；关闭=日常清体力）"
+                android:text="啃鸡腿（开启=自动补体力；关闭=日常刷体/体力清空为止）"
+                android:textSize="13sp" />
+
+            <Switch
+                android:id="@+id/swAutoHeal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:checked="true"
+                android:text="自动治疗（开启=正常治疗；关闭=禁用最后5步治疗）"
                 android:textSize="13sp" />
 
             <Switch

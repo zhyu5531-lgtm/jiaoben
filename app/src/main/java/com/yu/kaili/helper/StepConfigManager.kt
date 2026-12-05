@@ -14,7 +14,7 @@ data class StepConfig(
 )
 
 object StepConfigManager {
-    private const val PREF_NAME = "kaili_step_configs_v7"
+    private const val PREF_NAME = "kaili_step_configs_v8"
     var selectedTestStep: Int = 1
 
     private val advancedDefaults = listOf(
@@ -28,7 +28,7 @@ object StepConfigManager {
         StepConfig(8, "08 出征(随模式切换)", true, 1.5, 0.80, "出征", "25% 90% 75% 100%"),
         StepConfig(9, "09 判定撞车", true, 0.5, 0.82, "", "10% 45% 60% 60%"),
         StepConfig(10, "10 返回重启", true, 0.5, 0.82, "", "0% 70% 20% 100%"),
-        StepConfig(11, "11 使用鸡腿(纯蓝找色)", true, 0.5, 0.65, "#5691cb", "50% 20% 95% 50%"),
+        StepConfig(11, "11 使用鸡腿(蓝+使用)", true, 0.5, 0.65, "使用", "50% 25% 85% 50%"),
         StepConfig(12, "12 补满鸡腿(OCR)", true, 0.5, 0.80, "x1", "40% 30% 70% 40%"),
         StepConfig(13, "13 退出界面", true, 0.5, 0.82, "", "80% 0% 100% 30%"),
         StepConfig(14, "14 补体力再出征", true, 1.0, 0.80, "出征", "0% 70% 100% 90%"),
@@ -49,7 +49,7 @@ object StepConfigManager {
         StepConfig(5, "05 判定队列(防误触)", true, 0.5, 0.82, "行军队列", "75% 25% 100% 40%"),
         StepConfig(6, "06 选择凯莉队伍", true, 0.5, 0.80, "", "0% 70% 100% 90%"),
         StepConfig(7, "07 出征(15次重选/随模式)", true, 1.5, 0.80, "出征", "25% 90% 75% 100%"),
-        StepConfig(8, "08 使用鸡腿(纯蓝找色)", true, 0.5, 0.65, "#5691cb", "50% 20% 95% 50%"),
+        StepConfig(8, "08 使用鸡腿(蓝+使用)", true, 0.5, 0.65, "使用", "50% 25% 85% 50%"),
         StepConfig(9, "09 补满鸡腿(OCR)", true, 0.5, 0.80, "x1", "40% 30% 70% 40%"),
         StepConfig(10, "10 退出界面(回07再出征)", true, 0.5, 0.82, "", "80% 0% 100% 30%"),
         StepConfig(11, "11 点击治疗", true, 0.5, 0.78, "", "70% 50% 100% 100%"),

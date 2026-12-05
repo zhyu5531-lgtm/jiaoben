@@ -230,10 +230,10 @@ class ScreenCaptureService : Service() {
             context = this,
             screenProvider = { latestBitmap },
             configProvider = { currentConfig },
-            statusCallback = { stepMsg, loops ->
+            statusCallback = { stepMsg, marchCount ->
                 mainHandler.post {
-                    tvStatus.text = "$stepMsg · ${loops}轮"
-                    logListener?.invoke("[$loops] $stepMsg")
+                    tvStatus.text = "$stepMsg · 发车${marchCount}"
+                    logListener?.invoke("[发车$marchCount] $stepMsg")
                 }
             }
         )
