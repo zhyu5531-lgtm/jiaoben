@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.text.method.ScrollingMovementMethod
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
@@ -32,6 +33,7 @@ class MainActivity : AppCompatActivity() {
 
     // 实时步骤编辑器控件
     private lateinit var spStepSelector: Spinner
+    private lateinit var tvStepModeHint: TextView
     private lateinit var swStepEnabled: Switch
     private lateinit var etStepDelay: EditText
     private lateinit var etStepThreshold: EditText
@@ -70,12 +72,21 @@ class MainActivity : AppCompatActivity() {
         swRandomOffset = findViewById(R.id.swRandomOffset)
 
         spStepSelector = findViewById(R.id.spStepSelector)
+        tvStepModeHint = findViewById(R.id.tvStepModeHint)
         swStepEnabled = findViewById(R.id.swStepEnabled)
         etStepDelay = findViewById(R.id.etStepDelay)
         etStepThreshold = findViewById(R.id.etStepThreshold)
         etStepKeyword = findViewById(R.id.etStepKeyword)
         etStepRoi = findViewById(R.id.etStepRoi)
 
+        // 日志框支持内部上下滑动，不被外层 ScrollView 抢手势
+        tvLog.movementMethod = ScrollingMovementMethod()
+        tvLog.setOnTouchListener { v, _ ->
+            v.parent.requestDisallowInterceptTouchEvent(true)
+            false
+        }
+
+        setupGlobalSwitchSync()
         setupStepEditor()
 
         btnAccessibility.setOnClickListener {
@@ -100,13 +111,7 @@ class MainActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            ScreenCaptureService.currentConfig = BotConfig(
-                queueMax6 = swQueue6.isChecked,
-                fullQueue = swFullQueue.isChecked,
-                eatDrumstick = swEatDrumstick.isChecked,
-                randomOffset = swRandomOffset.isChecked
-            )
-
+            syncCurrentConfig()
             val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
             projectionLauncher.launch(mpm.createScreenCaptureIntent())
         }
@@ -114,17 +119,72 @@ class MainActivity : AppCompatActivity() {
         ScreenCaptureService.logListener = { msg -> appendLog(msg) }
     }
 
+    /** 任意全局开关变化时立即同步给悬浮窗单步测试和挂机引擎 */
+    private fun setupGlobalSwitchSync() {
+        val listener = CompoundButton.OnCheckedChangeListener { _, _ ->
+            syncCurrentConfig()
+            updateStepModeHint(StepConfigManager.selectedTestStep)
+        }
+        swQueue6.setOnCheckedChangeListener(listener)
+        swFullQueue.setOnCheckedChangeListener(listener)
+        swEatDrumstick.setOnCheckedChangeListener(listener)
+        swRandomOffset.setOnCheckedChangeListener(listener)
+        syncCurrentConfig()
+    }
+
+    private fun syncCurrentConfig() {
+        ScreenCaptureService.currentConfig = BotConfig(
+            queueMax6 = swQueue6.isChecked,
+            fullQueue = swFullQueue.isChecked,
+            eatDrumstick = swEatDrumstick.isChecked,
+            randomOffset = swRandomOffset.isChecked
+        )
+    }
+
+    private fun updateStepModeHint(stepNum: Int) {
+        val cfg = ScreenCaptureService.currentConfig
+        val hint = when (stepNum) {
+            6 -> if (cfg.queueMax6) {
+                "联动状态：已开【队列上限为6】，挂机时跳过本步（单步测试仍可用）"
+            } else {
+                "联动状态：正常启用，识别【行军队列】弹窗并关闭返回"
+            }
+            7 -> if (cfg.fullQueue) {
+                "联动状态：已开【全队列】，挂机时跳过选凯莉（单步测试仍可用）"
+            } else {
+                "联动状态：省体力模式，正常执行选择凯莉队伍"
+            }
+            8, 14 -> if (cfg.fullQueue) {
+                "联动状态：全队列模式 → 挂机与单步测试均跳过凯莉头像，直接识别出征"
+            } else {
+                "联动状态：省体力模式 → 挂机与单步测试均先校验凯莉头像，再点击出征"
+            }
+            in 11..16 -> if (!cfg.eatDrumstick) {
+                "联动状态：已关【啃鸡腿】，挂机时跳过步骤 11-16（单步测试仍可用）"
+            } else {
+                "联动状态：啃鸡腿已开启，正常执行自动补体力流程"
+            }
+            else -> if (cfg.fullQueue) {
+                "当前全局模式：全队列模式（修改参数后点保存即实时生效）"
+            } else {
+                "当前全局模式：省体力选凯莉模式（修改参数后点保存即实时生效）"
+            }
+        }
+        tvStepModeHint.text = hint
+    }
+
     private fun setupStepEditor() {
         stepList = StepConfigManager.loadAll(this)
         val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, stepList.map { it.name })
         spStepSelector.adapter = adapter
-        spStepSelector.setSelection(5) // 默认定位到 06 判定队列
+        spStepSelector.setSelection(7) // 默认定位到 08 出征
 
         spStepSelector.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 val sc = stepList[position]
                 StepConfigManager.selectedTestStep = sc.stepNum
                 bindStepToEditor(sc)
+                updateStepModeHint(sc.stepNum)
             }
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
@@ -147,7 +207,9 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnResetSteps).setOnClickListener {
             stepList = StepConfigManager.resetAll(this)
-            bindStepToEditor(stepList[spStepSelector.selectedItemPosition])
+            val cur = stepList[spStepSelector.selectedItemPosition]
+            bindStepToEditor(cur)
+            updateStepModeHint(cur.stepNum)
             appendLog("[重置] 已恢复全部 21 步默认参数")
             Toast.makeText(this, "已恢复默认参数", Toast.LENGTH_SHORT).show()
         }
@@ -170,6 +232,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun appendLog(msg: String) {
-        runOnUiThread { tvLog.append("$msg\n") }
+        runOnUiThread {
+            if (tvLog.lineCount > 200) {
+                val text = tvLog.text.toString()
+                tvLog.text = text.substring(text.length / 2)
+            }
+            tvLog.append("$msg\n")
+            tvLog.post {
+                val layout = tvLog.layout ?: return@post
+                val scrollY = layout.getLineTop(tvLog.lineCount) - tvLog.height + tvLog.totalPaddingTop + tvLog.totalPaddingBottom
+                if (scrollY > 0) {
+                    tvLog.scrollTo(0, scrollY)
+                }
+            }
+        }
     }
 }

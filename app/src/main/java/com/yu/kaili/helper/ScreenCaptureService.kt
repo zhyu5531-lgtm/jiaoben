@@ -13,6 +13,7 @@ import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
 import android.util.DisplayMetrics
@@ -23,6 +24,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.CompoundButton
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -32,6 +34,10 @@ class ScreenCaptureService : Service() {
     private var mediaProjection: MediaProjection? = null
     private var virtualDisplay: VirtualDisplay? = null
     private var imageReader: ImageReader? = null
+    private var captureThread: HandlerThread? = null
+    private var captureHandler: Handler? = null
+    private var lastFrameTimeMs: Long = 0L
+
     private var windowManager: WindowManager? = null
     private var overlayView: View? = null
     private var engine: KailiScriptEngine? = null
@@ -41,6 +47,7 @@ class ScreenCaptureService : Service() {
     private var latestBitmap: Bitmap? = null
 
     companion object {
+        @Volatile
         var currentConfig = BotConfig()
         var logListener: ((String) -> Unit)? = null
     }
@@ -61,7 +68,7 @@ class ScreenCaptureService : Service() {
             if (resultCode == Activity.RESULT_OK && data != null) {
                 setupMediaProjection(resultCode, data)
                 showFloatingOverlay()
-                logListener?.invoke("[成功] 录屏与悬浮窗已就绪，可点【开始】挂机或【测当前】单步调试！")
+                logListener?.invoke("[成功] 录屏(10fps)与悬浮窗已就绪，可点【开始】挂机或【单步测】调试。")
             } else {
                 stopSelf()
             }
@@ -75,12 +82,12 @@ class ScreenCaptureService : Service() {
     private fun startForegroundNotification() {
         val channelId = "kaili_capture_channel"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(channelId, "锦鲤凯莉屏幕识别服务", NotificationManager.IMPORTANCE_LOW)
+            val channel = NotificationChannel(channelId, "开炮感染体助手识别服务", NotificationManager.IMPORTANCE_LOW)
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
         val notification = NotificationCompat.Builder(this, channelId)
             .setContentTitle(getString(R.string.app_name))
-            .setContentText("悬浮窗已启动，支持一键挂机与单步实时测试")
+            .setContentText("悬浮窗运行中，支持一键挂机与实时单步测试")
             .setSmallIcon(R.drawable.ic_launcher)
             .build()
 
@@ -108,10 +115,20 @@ class ScreenCaptureService : Service() {
         val screenH = metrics.heightPixels.coerceAtLeast(1)
         val density = metrics.densityDpi
 
+        captureThread = HandlerThread("KailiCaptureThread").apply { start() }
+        captureHandler = Handler(captureThread!!.looper)
+
         imageReader = ImageReader.newInstance(screenW, screenH, PixelFormat.RGBA_8888, 2)
         imageReader?.setOnImageAvailableListener({ reader ->
             val img = reader.acquireLatestImage() ?: return@setOnImageAvailableListener
             try {
+                // 10fps 限流（每 100ms 最多解码 1 帧），兼顾流畅度与内存稳定
+                val now = System.currentTimeMillis()
+                if (now - lastFrameTimeMs < 100L && latestBitmap != null) {
+                    return@setOnImageAvailableListener
+                }
+                lastFrameTimeMs = now
+
                 val plane = img.planes[0]
                 val buffer = plane.buffer
                 val pixelStride = plane.pixelStride
@@ -127,13 +144,13 @@ class ScreenCaptureService : Service() {
             } finally {
                 img.close()
             }
-        }, mainHandler)
+        }, captureHandler)
 
         virtualDisplay = mediaProjection?.createVirtualDisplay(
             "KailiScreenCapture",
             screenW, screenH, density,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-            imageReader?.surface, null, null
+            imageReader?.surface, null, captureHandler
         )
     }
 
@@ -154,9 +171,10 @@ class ScreenCaptureService : Service() {
         engine = KailiScriptEngine(
             context = this,
             screenProvider = { latestBitmap },
+            configProvider = { currentConfig },
             statusCallback = { stepMsg, loops ->
                 mainHandler.post {
-                    tvStatus.text = "$stepMsg | ${loops}轮"
+                    tvStatus.text = "$stepMsg · ${loops}轮"
                     logListener?.invoke("[$loops] $stepMsg")
                 }
             }
@@ -173,7 +191,7 @@ class ScreenCaptureService : Service() {
                     tvStatus.text = "无障碍未连接!"
                     return@setOnClickListener
                 }
-                eng.start(currentConfig)
+                eng.start()
                 btnToggle.text = "暂停"
                 btnToggle.backgroundTintList = ContextCompat.getColorStateList(this, R.color.btn_stop)
             }
@@ -182,8 +200,9 @@ class ScreenCaptureService : Service() {
         btnTest.setOnClickListener {
             val eng = engine ?: return@setOnClickListener
             val targetStep = StepConfigManager.selectedTestStep
-            tvStatus.text = "正在测试步骤 $targetStep..."
-            eng.testSingleStep(targetStep, currentConfig)
+            val modeTag = if (currentConfig.fullQueue) "全队列" else "省体力"
+            tvStatus.text = "正在测步${targetStep}($modeTag)..."
+            eng.testSingleStep(targetStep)
         }
 
         btnClose.setOnClickListener {
@@ -248,5 +267,8 @@ class ScreenCaptureService : Service() {
         virtualDisplay?.release()
         imageReader?.close()
         mediaProjection?.stop()
+        captureThread?.quitSafely()
+        captureThread = null
+        captureHandler = null
     }
 }

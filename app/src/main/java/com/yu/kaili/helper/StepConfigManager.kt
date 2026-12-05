@@ -14,8 +14,8 @@ data class StepConfig(
 )
 
 object StepConfigManager {
-    private const val PREF_NAME = "kaili_step_configs_v3"
-    var selectedTestStep: Int = 6 // 默认选中步骤 06 方便用户立刻调试
+    private const val PREF_NAME = "kaili_step_configs_v4"
+    var selectedTestStep: Int = 8
 
     private val defaultSteps = listOf(
         StepConfig(1, "01 点击放大镜", true, 0.5, 0.80, "7.2%,52.7%", ""),
@@ -25,13 +25,13 @@ object StepConfigManager {
         StepConfig(5, "05 发起集结(OCR)", true, 0.5, 0.80, "发起集结", "28% 62.3% 70.1% 72.1%"),
         StepConfig(6, "06 判定队列(防误触)", true, 0.5, 0.82, "行军队列", "80.9% 27.5% 97.8% 38.3%"),
         StepConfig(7, "07 选择凯莉队伍", true, 0.5, 0.80, "", "0.5% 79.9% 99.9% 84.9%"),
-        StepConfig(8, "08 出征(头像+OCR)", true, 0.5, 0.80, "出征", "36.7% 91.3% 64% 97.6%"),
+        StepConfig(8, "08 出征(随模式切换)", true, 1.5, 0.80, "出征", "28% 90% 72% 100%"),
         StepConfig(9, "09 判定撞车", true, 0.5, 0.82, "", "9.3% 52.9% 52.2% 68.2%"),
         StepConfig(10, "10 返回重启", true, 0.5, 0.82, "", "0% 90.8% 20% 99.9%"),
         StepConfig(11, "11 使用鸡腿(色+图)", true, 0.5, 0.80, "#5691cb", "64.8% 33.9% 93.2% 45.6%"),
         StepConfig(12, "12 补满鸡腿", true, 0.5, 0.72, "", "44.6% 32.2% 68.4% 47.6%"),
         StepConfig(13, "13 退出界面", true, 0.5, 0.82, "", "84.4% 4.1% 99.6% 15%"),
-        StepConfig(14, "14 补体力再出征", true, 0.5, 0.80, "出征", "36.7% 91.3% 64% 97.6%"),
+        StepConfig(14, "14 补体力再出征", true, 1.0, 0.80, "出征", "28% 90% 72% 100%"),
         StepConfig(15, "15 判定撞车", true, 0.5, 0.82, "", "9.3% 52.9% 52.2% 68.2%"),
         StepConfig(16, "16 返回重启", true, 0.5, 0.82, "", "0% 90.8% 20% 99.9%"),
         StepConfig(17, "17 点击治疗", true, 0.5, 0.78, "", "71.3% 52.7% 99.7% 85.6%"),

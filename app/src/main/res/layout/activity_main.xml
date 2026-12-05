@@ -13,19 +13,11 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
             android:text="@string/main_title"
             android:textColor="@color/text_primary"
             android:textSize="21sp"
             android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:layout_marginBottom="12dp"
-            android:text="@string/main_subtitle"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
 
         <!-- 一、权限卡片 -->
         <LinearLayout
@@ -118,7 +110,7 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
-        <!-- 三、实时步骤编辑与单步调试模块（免回GitHub编译！） -->
+        <!-- 三、实时步骤编辑与测试 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -131,24 +123,27 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="三、实时步骤编辑 &amp; 悬浮窗单步测试（免重编译）"
+                android:text="三、实时步骤编辑与测试"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="选中任意步骤修改等待时间、阈值或区域，切回游戏点悬浮窗【测】即可实时验证！"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
 
             <Spinner
                 android:id="@+id/spStepSelector"
                 android:layout_width="match_parent"
                 android:layout_height="42dp"
                 android:layout_marginTop="8dp" />
+
+            <TextView
+                android:id="@+id/tvStepModeHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:background="#EEF2FF"
+                android:padding="6dp"
+                android:text="当前模式：省体力模式（默认）"
+                android:textColor="#1D4ED8"
+                android:textSize="12sp" />
 
             <Switch
                 android:id="@+id/swStepEnabled"
@@ -278,7 +273,7 @@
             android:textSize="16sp"
             android:textStyle="bold" />
 
-        <!-- 实时日志框 -->
+        <!-- 可滚动实时日志框 -->
         <TextView
             android:id="@+id/tvLog"
             android:layout_width="match_parent"
@@ -288,8 +283,7 @@
             android:fontFamily="monospace"
             android:padding="10dp"
             android:scrollbars="vertical"
-            android:text="[就绪] 已升级 ZNCC 防误触引擎 + 21步实时编辑与单步测试。
-"
+            android:text="[就绪] 开炮感染体助手已启动。&#10;"
             android:textColor="@color/log_text"
             android:textSize="11sp" />
     </LinearLayout>

@@ -17,6 +17,7 @@ data class BotConfig(
 class KailiScriptEngine(
     private val context: Context,
     private val screenProvider: () -> Bitmap?,
+    private val configProvider: () -> BotConfig,
     private val statusCallback: (String, Int) -> Unit
 ) {
     private val matcher = ImageMatcher(context)
@@ -28,7 +29,7 @@ class KailiScriptEngine(
     var loopCount = 0
         private set
 
-    fun start(config: BotConfig) {
+    fun start() {
         if (isRunning) return
         isRunning = true
         job = scope.launch {
@@ -36,7 +37,7 @@ class KailiScriptEngine(
             delay(1000)
             while (isActive && isRunning) {
                 try {
-                    runSingleCycle(config)
+                    runSingleCycle(configProvider())
                     loopCount++
                 } catch (e: CancellationException) {
                     break
@@ -55,9 +56,46 @@ class KailiScriptEngine(
         statusCallback("已停止", loopCount)
     }
 
-    /** 悬浮窗一键单步测试：立即对当前屏幕执行选定步骤并回报实际匹配得分 */
-    fun testSingleStep(stepNum: Int, config: BotConfig) {
+    /** 三重兜底识别出征按钮：1) 关键词“出征/出” -> 2) 蓝按钮内倒计时“00:” -> 3) 右侧“到达”文字 */
+    private suspend fun findAndClickMarchButton(bmp: Bitmap, sc: StepConfig, config: BotConfig): TextMatch? {
+        val roi = sc.roi.ifBlank { "28% 90% 72% 100%" }
+        val kw = sc.keyword.ifBlank { "出征" }
+
+        // 1. 主关键词 + 单字“出”兜底
+        var m = ocr.findTextInRegion(bmp, kw, roi)
+        if (m == null && kw != "出") {
+            m = ocr.findTextInRegion(bmp, "出", roi)
+        }
+        if (m != null) {
+            tapPoint(m.x, m.y, config)
+            return m
+        }
+
+        // 2. 按钮上方行军时间 “00:” 兜底
+        val mTimer = ocr.findTextInRegion(bmp, "00:", "28% 90% 72% 98%")
+        if (mTimer != null) {
+            val tx = (0.505 * bmp.width).roundToInt()
+            val ty = (0.958 * bmp.height).roundToInt()
+            tapPoint(tx, ty, config)
+            return TextMatch(tx, ty, "倒计时兜底(${mTimer.matchedText})")
+        }
+
+        // 3. 右侧“到达”标签兜底
+        val mArrive = ocr.findTextInRegion(bmp, "到达", "70% 90% 100% 100%")
+        if (mArrive != null) {
+            val tx = (0.505 * bmp.width).roundToInt()
+            val ty = (0.958 * bmp.height).roundToInt()
+            tapPoint(tx, ty, config)
+            return TextMatch(tx, ty, "到达兜底")
+        }
+
+        return null
+    }
+
+    /** 悬浮窗单步实时测试：完全同步当前全局开关（全队列 / 队列上限6 / 啃鸡腿） */
+    fun testSingleStep(stepNum: Int) {
         scope.launch {
+            val config = configProvider()
             val sc = StepConfigManager.get(context, stepNum)
             val bmp = screenProvider()
             if (bmp == null) {
@@ -87,56 +125,56 @@ class KailiScriptEngine(
                 }
                 5 -> testOcrOnly(bmp, sc, config)
                 6 -> {
+                    val prefix = if (config.queueMax6) "[6队列跳过] " else ""
                     val mTitle = ocr.findTextInRegion(bmp, sc.keyword.ifBlank { "行军队列" }, "20% 24% 80% 42%")
                     val mImg = matcher.findTemplateDetailed(bmp, "step06_判定队列_cond.png", 1440, sc.roi, sc.threshold)
                     val sStr = String.format(Locale.US, "%.2f", mImg?.score ?: 0.0)
                     if (mTitle != null && mImg != null && mImg.matched) {
                         tapPoint(mImg.x, mImg.y, config)
-                        "测06命中满队列! 图=$sStr 弹窗=${mTitle.matchedText}"
+                        "${prefix}测06命中满队列! 图=$sStr"
                     } else {
-                        "测06未触发(正常): 图=$sStr 弹窗=${mTitle?.matchedText ?: "无"}"
+                        "${prefix}测06未触发(正常): 图=$sStr 弹窗=${mTitle?.matchedText ?: "无"}"
                     }
                 }
-                7 -> testImgPair(bmp, "step07_选择凯莉队伍_cond.png", "step07_选择凯莉队伍_click.png", sc, config)
-                8 -> {
-                    val mImg = matcher.findTemplateDetailed(bmp, "step08_出征_cond.jpg", 1440, "4% 13.6% 95.8% 39.8%", sc.threshold)
-                    val mTxt = ocr.findTextInRegion(bmp, sc.keyword.ifBlank { "出征" }, sc.roi)
-                    val sStr = String.format(Locale.US, "%.2f", mImg?.score ?: 0.0)
-                    if (mImg != null && mImg.matched && mTxt != null) {
-                        tapPoint(mTxt.x, mTxt.y, config)
-                        "测08命中: 头像=$sStr OCR=${mTxt.matchedText}"
-                    } else {
-                        "测08未中: 头像=$sStr OCR=${mTxt?.matchedText ?: "无"}"
-                    }
+                7 -> {
+                    val prefix = if (config.fullQueue) "[全队列跳过] " else ""
+                    prefix + testImgPair(bmp, "step07_选择凯莉队伍_cond.png", "step07_选择凯莉队伍_click.png", sc, config)
                 }
+                8 -> testMarchStep(bmp, 8, "step08_出征_cond.jpg", sc, config)
                 9 -> testImgPair(bmp, "step09_判定撞车_cond.png", "step09_判定撞车_click.png", sc, config)
                 10 -> testImgPair(bmp, "step10_返回重启_cond.png", "step10_返回重启_click.png", sc, config)
                 11 -> {
+                    val prefix = if (!config.eatDrumstick) "[啃鸡腿已关] " else ""
                     val hasC = matcher.checkColorInRegion(bmp, sc.roi, sc.keyword.ifBlank { "#5691cb" }, 72)
                     val mImg = matcher.findTemplateDetailed(bmp, "step11_使用鸡腿_click.png", 1440, sc.roi, sc.threshold)
                     val sStr = String.format(Locale.US, "%.2f", mImg?.score ?: 0.0)
                     if (hasC && mImg != null && mImg.matched) {
                         tapPoint(mImg.x, mImg.y, config)
-                        "测11命中鸡腿: 色=OK 图=$sStr"
+                        "${prefix}测11命中鸡腿: 色=OK 图=$sStr"
                     } else {
-                        "测11未中: 色=$hasC 图=$sStr"
+                        "${prefix}测11未中: 色=$hasC 图=$sStr"
                     }
                 }
-                12 -> testImgPair(bmp, "step12_补满鸡腿_cond.png", "step12_补满鸡腿_click.png", sc, config)
-                13 -> testImgPair(bmp, "step13_退出界面_cond.png", "step13_退出界面_click.png", sc, config)
+                12 -> {
+                    val prefix = if (!config.eatDrumstick) "[啃鸡腿已关] " else ""
+                    prefix + testImgPair(bmp, "step12_补满鸡腿_cond.png", "step12_补满鸡腿_click.png", sc, config)
+                }
+                13 -> {
+                    val prefix = if (!config.eatDrumstick) "[啃鸡腿已关] " else ""
+                    prefix + testImgPair(bmp, "step13_退出界面_cond.png", "step13_退出界面_click.png", sc, config)
+                }
                 14 -> {
-                    val mImg = matcher.findTemplateDetailed(bmp, "step14_出征_cond.jpg", 1440, "4% 13.6% 95.8% 39.8%", sc.threshold)
-                    val mTxt = ocr.findTextInRegion(bmp, sc.keyword.ifBlank { "出征" }, sc.roi)
-                    val sStr = String.format(Locale.US, "%.2f", mImg?.score ?: 0.0)
-                    if (mImg != null && mImg.matched && mTxt != null) {
-                        tapPoint(mTxt.x, mTxt.y, config)
-                        "测14命中: 头像=$sStr OCR=${mTxt.matchedText}"
-                    } else {
-                        "测14未中: 头像=$sStr OCR=${mTxt?.matchedText ?: "无"}"
-                    }
+                    val prefix = if (!config.eatDrumstick) "[啃鸡腿已关] " else ""
+                    prefix + testMarchStep(bmp, 14, "step14_出征_cond.jpg", sc, config)
                 }
-                15 -> testImgPair(bmp, "step15_判定撞车_cond.png", "step15_判定撞车_click.png", sc, config)
-                16 -> testImgPair(bmp, "step16_返回重启_cond.png", "step16_返回重启_click.png", sc, config)
+                15 -> {
+                    val prefix = if (!config.eatDrumstick) "[啃鸡腿已关] " else ""
+                    prefix + testImgPair(bmp, "step15_判定撞车_cond.png", "step15_判定撞车_click.png", sc, config)
+                }
+                16 -> {
+                    val prefix = if (!config.eatDrumstick) "[啃鸡腿已关] " else ""
+                    prefix + testImgPair(bmp, "step16_返回重启_cond.png", "step16_返回重启_click.png", sc, config)
+                }
                 17 -> testImgPair(bmp, "step17_治疗_cond.png", "step17_治疗_click.png", sc, config)
                 18 -> {
                     val mImg = matcher.findTemplateDetailed(bmp, "step18_免费治疗_cond.png", 1440, sc.roi, sc.threshold)
@@ -154,15 +192,48 @@ class KailiScriptEngine(
         }
     }
 
+    private suspend fun testMarchStep(
+        bmp: Bitmap,
+        stepNum: Int,
+        avatarFile: String,
+        sc: StepConfig,
+        config: BotConfig
+    ): String {
+        val tag = String.format(Locale.US, "%02d", stepNum)
+        return if (config.fullQueue) {
+            // 全队列模式：跳过凯莉头像校验，直接识别出征按钮
+            val m = findAndClickMarchButton(bmp, sc, config)
+            if (m != null) {
+                "测${tag}(全队列)命中: ${m.matchedText}"
+            } else {
+                "测${tag}(全队列)未中: 未识别到出征"
+            }
+        } else {
+            // 省体力模式：先校验凯莉头像，再识别出征按钮
+            val mImg = matcher.findTemplateDetailed(bmp, avatarFile, 1440, "4% 13.6% 95.8% 39.8%", sc.threshold)
+            val sStr = String.format(Locale.US, "%.2f", mImg?.score ?: 0.0)
+            if (mImg != null && mImg.matched) {
+                val m = findAndClickMarchButton(bmp, sc, config)
+                if (m != null) {
+                    "测${tag}(省体力)命中: 头像=$sStr ${m.matchedText}"
+                } else {
+                    "测${tag}(省体力)未中: 头像=$sStr 出征=无"
+                }
+            } else {
+                "测${tag}(省体力)未中: 头像=$sStr(阈${sc.threshold})"
+            }
+        }
+    }
+
     private fun testImgPair(bmp: Bitmap, condF: String, clickF: String, sc: StepConfig, cfg: BotConfig): String {
         val m = matcher.findTemplateDetailed(bmp, condF, 1440, sc.roi, sc.threshold)
         val sStr = String.format(Locale.US, "%.2f", m?.score ?: 0.0)
         return if (m != null && m.matched) {
             val mClick = matcher.findTemplate(bmp, clickF, 1440, sc.roi, sc.threshold) ?: m
             tapPoint(mClick.x, mClick.y, cfg)
-            "测${sc.stepNum}命中: 分=$sStr @(${mClick.x},${mClick.y})"
+            "测${sc.stepNum}命中: 分=$sStr"
         } else {
-            "测${sc.stepNum}未中: 分=$sStr (阈${sc.threshold})"
+            "测${sc.stepNum}未中: 分=$sStr(阈${sc.threshold})"
         }
     }
 
@@ -170,7 +241,7 @@ class KailiScriptEngine(
         val m = ocr.findTextInRegion(bmp, sc.keyword, sc.roi)
         return if (m != null) {
             tapPoint(m.x, m.y, cfg)
-            "测${sc.stepNum}命中OCR: ${m.matchedText}"
+            "测${sc.stepNum}命中: ${m.matchedText}"
         } else {
             "测${sc.stepNum}未识别到[${sc.keyword}]"
         }
@@ -266,7 +337,7 @@ class KailiScriptEngine(
         // Step 05
         clickTextStep(StepConfigManager.get(context, 5), config)
 
-        // Step 06: 判定队列 (双重防误触：必须识别到“行军队列”弹窗文字 + ZNCC 匹配关闭叉号！)
+        // Step 06: 判定队列 (双重防误触：必须识别到“行军队列”弹窗文字 + ZNCC 匹配关闭叉号)
         val s6 = StepConfigManager.get(context, 6)
         if (!config.queueMax6 && s6.enabled) {
             waitBeforeStep(s6.preDelaySec, config)
@@ -300,16 +371,17 @@ class KailiScriptEngine(
                     val bmp8 = screenProvider() ?: return
                     val hasKaili = matcher.findTemplate(bmp8, "step08_出征_cond.jpg", 1440, "4% 13.6% 95.8% 39.8%", s8.threshold) != null
                     if (hasKaili) {
-                        val m8 = ocr.findTextInRegion(bmp8, s8.keyword.ifBlank { "出征" }, s8.roi)
+                        val m8 = findAndClickMarchButton(bmp8, s8, config)
                         if (m8 != null) {
                             statusCallback("08 出征 (${m8.matchedText})", loopCount)
-                            tapPoint(m8.x, m8.y, config)
+                        } else {
+                            statusCallback("08 头像命中但未识别到出征", loopCount)
                         }
                         break
                     } else {
                         step8RetryCount++
                         if (step8RetryCount <= 10) {
-                            statusCallback("08 非凯莉头像，回07重选 ($step8RetryCount/10)", loopCount)
+                            statusCallback("08 非凯莉，回07重选 ($step8RetryCount/10)", loopCount)
                             continue
                         } else {
                             statusCallback("08 满10次，进入返回重启", loopCount)
@@ -319,15 +391,29 @@ class KailiScriptEngine(
                 } else break
             }
         } else {
-            val ok8 = clickTextStep(s8, config)
-            if (!ok8) return
+            if (s8.enabled) {
+                waitBeforeStep(s8.preDelaySec, config)
+                var clicked8: TextMatch? = null
+                for (attempt in 1..3) {
+                    val bmp8 = screenProvider() ?: break
+                    clicked8 = findAndClickMarchButton(bmp8, s8, config)
+                    if (clicked8 != null) break
+                    if (attempt < 3) delay(400)
+                }
+                if (clicked8 != null) {
+                    statusCallback("08 全队列出征 (${clicked8.matchedText})", loopCount)
+                } else {
+                    statusCallback("08 未找到出征，回01重启", loopCount)
+                    return
+                }
+            }
         }
 
         // Step 09 & Step 10
         clickImageStep(StepConfigManager.get(context, 9), "step09_判定撞车_cond.png", "step09_判定撞车_click.png", null, config)
         if (clickImageStep(StepConfigManager.get(context, 10), "step10_返回重启_cond.png", "step10_返回重启_click.png", null, config)) {
             waitBeforeStep(0.5, config)
-            return // 直接回 Step 01，下一轮 step8RetryCount 自动重置为 0
+            return
         }
 
         // Step 11 ~ 16 (受“啃鸡腿”开关控制)
@@ -351,19 +437,30 @@ class KailiScriptEngine(
 
             val s14 = StepConfigManager.get(context, 14)
             if (s14.enabled) {
+                waitBeforeStep(s14.preDelaySec, config)
                 if (!config.fullQueue) {
-                    waitBeforeStep(s14.preDelaySec, config)
                     val bmp14 = screenProvider() ?: return
                     val hasKaili14 = matcher.findTemplate(bmp14, "step14_出征_cond.jpg", 1440, "4% 13.6% 95.8% 39.8%", s14.threshold) != null
                     if (hasKaili14) {
-                        val m14 = ocr.findTextInRegion(bmp14, s14.keyword.ifBlank { "出征" }, s14.roi)
+                        val m14 = findAndClickMarchButton(bmp14, s14, config)
                         if (m14 != null) {
                             statusCallback("14 再次出征 (${m14.matchedText})", loopCount)
-                            tapPoint(m14.x, m14.y, config)
                         }
                     }
                 } else {
-                    if (!clickTextStep(s14, config)) return
+                    var clicked14: TextMatch? = null
+                    for (attempt in 1..3) {
+                        val bmp14 = screenProvider() ?: break
+                        clicked14 = findAndClickMarchButton(bmp14, s14, config)
+                        if (clicked14 != null) break
+                        if (attempt < 3) delay(400)
+                    }
+                    if (clicked14 != null) {
+                        statusCallback("14 全队列再出征 (${clicked14.matchedText})", loopCount)
+                    } else {
+                        statusCallback("14 未找到出征，回01重启", loopCount)
+                        return
+                    }
                 }
             }
 
