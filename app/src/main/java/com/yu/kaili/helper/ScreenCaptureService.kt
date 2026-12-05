@@ -5,7 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.drawable.GradientDrawable
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.ImageReader
@@ -125,7 +127,7 @@ class ScreenCaptureService : Service() {
         imageReader?.setOnImageAvailableListener({ reader ->
             val img = reader.acquireLatestImage() ?: return@setOnImageAvailableListener
             try {
-                // 10fps 限流（每 100ms 最多解码 1 帧），兼顾流畅度与内存稳定
+                // 10fps 限流（每 100ms 最多解码 1 帧）
                 val now = System.currentTimeMillis()
                 if (now - lastFrameTimeMs < 100L && latestBitmap != null) {
                     return@setOnImageAvailableListener
@@ -157,6 +159,14 @@ class ScreenCaptureService : Service() {
         )
     }
 
+    private fun makePillBg(colorInt: Int, radiusPx: Float): GradientDrawable {
+        return GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radiusPx
+            setColor(colorInt)
+        }
+    }
+
     private fun showFloatingOverlay() {
         if (overlayView != null) return
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -171,28 +181,53 @@ class ScreenCaptureService : Service() {
         val btnTest = view.findViewById<Button>(R.id.btnFloatTest)
         val btnClose = view.findViewById<Button>(R.id.btnFloatClose)
 
-        // 按屏幕实际像素宽度等比缩放（基准 1440px，无视模拟器 DPI 差异）
-        val unit = (screenWidthPx / 1440f).coerceIn(0.42f, 1.2f)
-        view.alpha = 0.75f
-        val rootPad = (14 * unit).toInt().coerceAtLeast(6)
+        // 纯按屏幕实际像素缩放，完全无视 DPI；1080P/720P 自动更紧凑
+        val unit = when {
+            screenWidthPx <= 800 -> (screenWidthPx / 1800f).coerceAtLeast(0.38f)
+            screenWidthPx <= 1150 -> screenWidthPx / 1850f
+            else -> (screenWidthPx / 1550f).coerceAtMost(1.1f)
+        }
+
+        // 黑框背景 40% 不透明度（通透不遮挡），圆角随分辨率缩放
+        view.background = makePillBg(Color.parseColor("#660F172A"), 16f * unit)
+        val rootPad = (12 * unit).toInt().coerceAtLeast(5)
         view.setPadding(rootPad, rootPad, rootPad, rootPad)
 
-        tvStatus.setTextSize(TypedValue.COMPLEX_UNIT_PX, (28f * unit).coerceAtLeast(13f))
-        tvStatus.maxWidth = (420 * unit).toInt().coerceAtLeast(190)
+        tvStatus.setTextSize(TypedValue.COMPLEX_UNIT_PX, (26f * unit).coerceAtLeast(12f))
+        tvStatus.maxWidth = (360 * unit).toInt().coerceAtLeast(160)
 
-        fun styleBtn(btn: Button, minW: Float, marginStart: Float) {
-            btn.setTextSize(TypedValue.COMPLEX_UNIT_PX, (26f * unit).coerceAtLeast(12f))
-            btn.minWidth = (minW * unit).toInt().coerceAtLeast(48)
-            val hp = (16 * unit).toInt().coerceAtLeast(6)
-            btn.setPadding(hp, 0, hp, 0)
+        val btnRow = btnToggle.parent as LinearLayout
+        val rowLp = btnRow.layoutParams as LinearLayout.LayoutParams
+        rowLp.topMargin = (8 * unit).toInt().coerceAtLeast(4)
+        btnRow.layoutParams = rowLp
+
+        val btnRadius = 9f * unit
+        fun styleBtn(btn: Button, colorInt: Int, widthPx: Float, marginStartPx: Float) {
+            btn.backgroundTintList = null
+            btn.background = makePillBg(colorInt, btnRadius)
+            btn.alpha = 0.85f
+            btn.minWidth = 0
+            btn.minimumWidth = 0
+            btn.minHeight = 0
+            btn.minimumHeight = 0
+            btn.setPadding(0, 0, 0, 0)
+            btn.gravity = Gravity.CENTER
+            btn.setTextSize(TypedValue.COMPLEX_UNIT_PX, (24f * unit).coerceAtLeast(11f))
             val lp = btn.layoutParams as LinearLayout.LayoutParams
-            lp.height = (62 * unit).toInt().coerceAtLeast(32)
-            lp.marginStart = (marginStart * unit).toInt()
+            lp.width = (widthPx * unit).toInt().coerceAtLeast(44)
+            lp.height = (54 * unit).toInt().coerceAtLeast(26)
+            lp.marginStart = (marginStartPx * unit).toInt()
             btn.layoutParams = lp
         }
-        styleBtn(btnToggle, 108f, 0f)
-        styleBtn(btnTest, 124f, 10f)
-        styleBtn(btnClose, 96f, 10f)
+
+        val startColor = ContextCompat.getColor(this, R.color.btn_start)
+        val stopColor = ContextCompat.getColor(this, R.color.btn_stop)
+        val testColor = ContextCompat.getColor(this, R.color.btn_test)
+        val closeColor = Color.parseColor("#475569")
+
+        styleBtn(btnToggle, startColor, 96f, 0f)
+        styleBtn(btnTest, testColor, 114f, 8f)
+        styleBtn(btnClose, closeColor, 84f, 8f)
 
         engine = KailiScriptEngine(
             context = this,
@@ -211,7 +246,7 @@ class ScreenCaptureService : Service() {
             if (eng.isRunning) {
                 eng.stop()
                 btnToggle.text = "开始"
-                btnToggle.backgroundTintList = ContextCompat.getColorStateList(this, R.color.btn_start)
+                btnToggle.background = makePillBg(startColor, btnRadius)
             } else {
                 if (AutoClickAccessibilityService.instance == null) {
                     tvStatus.text = "无障碍未连接!"
@@ -219,7 +254,7 @@ class ScreenCaptureService : Service() {
                 }
                 eng.start()
                 btnToggle.text = "暂停"
-                btnToggle.backgroundTintList = ContextCompat.getColorStateList(this, R.color.btn_stop)
+                btnToggle.background = makePillBg(stopColor, btnRadius)
             }
         }
 
@@ -227,7 +262,7 @@ class ScreenCaptureService : Service() {
             val eng = engine ?: return@setOnClickListener
             val targetStep = StepConfigManager.selectedTestStep
             val modeTag = if (currentConfig.fullQueue) "全队列" else "省体力"
-            tvStatus.text = "正在测步${targetStep}($modeTag)..."
+            tvStatus.text = "测步${targetStep}($modeTag)..."
             eng.testSingleStep(targetStep)
         }
 
@@ -251,8 +286,8 @@ class ScreenCaptureService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = (16 * unit).toInt()
-            y = (20 * unit).toInt()
+            x = (14 * unit).toInt()
+            y = (16 * unit).toInt()
         }
 
         view.setOnTouchListener(object : View.OnTouchListener {
