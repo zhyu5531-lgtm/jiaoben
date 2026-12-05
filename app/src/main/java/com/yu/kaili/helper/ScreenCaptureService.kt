@@ -17,6 +17,7 @@ import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
 import android.util.DisplayMetrics
+import android.util.TypedValue
 import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -24,7 +25,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
-import android.widget.CompoundButton
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -37,6 +38,7 @@ class ScreenCaptureService : Service() {
     private var captureThread: HandlerThread? = null
     private var captureHandler: Handler? = null
     private var lastFrameTimeMs: Long = 0L
+    private var screenWidthPx: Int = 1440
 
     private var windowManager: WindowManager? = null
     private var overlayView: View? = null
@@ -114,6 +116,7 @@ class ScreenCaptureService : Service() {
         val screenW = metrics.widthPixels.coerceAtLeast(1)
         val screenH = metrics.heightPixels.coerceAtLeast(1)
         val density = metrics.densityDpi
+        screenWidthPx = screenW
 
         captureThread = HandlerThread("KailiCaptureThread").apply { start() }
         captureHandler = Handler(captureThread!!.looper)
@@ -167,6 +170,29 @@ class ScreenCaptureService : Service() {
         val btnToggle = view.findViewById<Button>(R.id.btnFloatToggle)
         val btnTest = view.findViewById<Button>(R.id.btnFloatTest)
         val btnClose = view.findViewById<Button>(R.id.btnFloatClose)
+
+        // 按屏幕实际像素宽度等比缩放（基准 1440px，无视模拟器 DPI 差异）
+        val unit = (screenWidthPx / 1440f).coerceIn(0.42f, 1.2f)
+        view.alpha = 0.75f
+        val rootPad = (14 * unit).toInt().coerceAtLeast(6)
+        view.setPadding(rootPad, rootPad, rootPad, rootPad)
+
+        tvStatus.setTextSize(TypedValue.COMPLEX_UNIT_PX, (28f * unit).coerceAtLeast(13f))
+        tvStatus.maxWidth = (420 * unit).toInt().coerceAtLeast(190)
+
+        fun styleBtn(btn: Button, minW: Float, marginStart: Float) {
+            btn.setTextSize(TypedValue.COMPLEX_UNIT_PX, (26f * unit).coerceAtLeast(12f))
+            btn.minWidth = (minW * unit).toInt().coerceAtLeast(48)
+            val hp = (16 * unit).toInt().coerceAtLeast(6)
+            btn.setPadding(hp, 0, hp, 0)
+            val lp = btn.layoutParams as LinearLayout.LayoutParams
+            lp.height = (62 * unit).toInt().coerceAtLeast(32)
+            lp.marginStart = (marginStart * unit).toInt()
+            btn.layoutParams = lp
+        }
+        styleBtn(btnToggle, 108f, 0f)
+        styleBtn(btnTest, 124f, 10f)
+        styleBtn(btnClose, 96f, 10f)
 
         engine = KailiScriptEngine(
             context = this,
@@ -225,8 +251,8 @@ class ScreenCaptureService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = 24
-            y = 220
+            x = (16 * unit).toInt()
+            y = (20 * unit).toInt()
         }
 
         view.setOnTouchListener(object : View.OnTouchListener {
