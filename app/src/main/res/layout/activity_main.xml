@@ -76,7 +76,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="二、挂机策略与识别参数"
+                android:text="二、挂机策略与识别参数（默认省体力模式）"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -91,12 +91,21 @@
                 android:textSize="14sp" />
 
             <Switch
-                android:id="@+id/swSaveStamina"
+                android:id="@+id/swFullQueue"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:checked="false"
+                android:text="全队列（关闭=省体力选凯莉；开启=禁用选凯莉满队列刷）"
+                android:textSize="14sp" />
+
+            <Switch
+                android:id="@+id/swEatDrumstick"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:checked="true"
-                android:text="省体力模式（启用步骤 07 选凯莉 &amp; 头像校验）"
+                android:text="啃鸡腿（开启=自动补体力；关闭=禁用步骤 11-16）"
                 android:textSize="14sp" />
 
             <Switch
@@ -154,8 +163,7 @@
             android:fontFamily="monospace"
             android:padding="12dp"
             android:scrollbars="vertical"
-            android:text="[就绪] 已加载 16:9 2K 模板与离线中文 OCR 引擎。
-"
+            android:text="[就绪] 已加载 16:9 2K 模板与离线中文 OCR 引擎。\n"
             android:textColor="@color/log_text"
             android:textSize="12sp" />
     </LinearLayout>
