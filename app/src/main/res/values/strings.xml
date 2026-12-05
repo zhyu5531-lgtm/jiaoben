@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 在这里修改 App 名称、主标题、副标题和按钮文字 -->
+    <string name="app_name">锦鲤凯莉助手</string>
+    <string name="acc_service_label">锦鲤凯莉自动点击服务</string>
+    <string name="acc_service_desc">向末日开炮 16:9 模拟器版：自动找图与 OCR 识字集结高级感染体</string>
+    <string name="main_title">向末日开炮 · 锦鲤自动凯莉</string>
+    <string name="main_subtitle">2K 16:9 模拟器增强版（离线中文 OCR + 多尺度识图）</string>
+    <string name="btn_start_text">3. 启动录屏与悬浮控制窗</string>
+</resources>
