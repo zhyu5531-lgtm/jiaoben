@@ -324,8 +324,8 @@ class ImageMatcher(private val context: Context) {
         val enforceBlue = strictBlueGuard && (tb > tr + 25)
 
         val scale = ScreenAdapter.uiScale(screen.width, screen.height)
-        val radX = max(16, (54.0 * scale).roundToInt())
-        val radY = max(10, (28.0 * scale).roundToInt())
+        val radX = max(28, (120.0 * scale).roundToInt())
+        val radY = max(16, (45.0 * scale).roundToInt())
         val rx = (cx - radX).coerceIn(0, screen.width - 1)
         val ry = (cy - radY).coerceIn(0, screen.height - 1)
         val rw = ((cx + radX).coerceIn(0, screen.width) - rx).coerceAtLeast(1)
