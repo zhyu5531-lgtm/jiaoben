@@ -154,16 +154,16 @@ class KailiScriptEngine(
         // Step 05: 发起集结 (前等 0.5s，OCR 点击 "发起集结")
         clickTextStep(0.5, "05 发起集结", "发起集结", "28% 62.3% 70.1% 72.1%", config)
 
-        // Step 06: 判定队列 (队列上限非6时启用；成功后等 1.0s 跳回 Step 01)
+        // Step 06: 判定队列 (队列上限非6时启用；成功后等 0.5s 跳回 Step 01)
         if (!config.queueMax6) {
             val qFull = clickImageStep(
-                0.5, "06 队列已满返回",
+                1.0, "06 队列已满返回",
                 "step06_判定队列_cond.png",
                 "step06_判定队列_click.png",
                 "80.9% 27.5% 97.8% 38.3%", null, 0.75, 0.85, config
             )
             if (qFull) {
-                waitBeforeStep(1.0, config)
+                waitBeforeStep(0.5, config)
                 return
             }
         }
