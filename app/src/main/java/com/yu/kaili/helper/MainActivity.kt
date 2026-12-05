@@ -170,7 +170,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun appendLog(msg: String) {
-        runOnUiThread { tvLog.append("$msg
-") }
+        runOnUiThread { tvLog.append("$msg\n") }
     }
 }
