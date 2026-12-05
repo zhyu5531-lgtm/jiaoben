@@ -3,6 +3,7 @@ package com.yu.kaili.helper
 import android.app.*
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
@@ -15,6 +16,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.util.DisplayMetrics
+import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -46,18 +48,27 @@ class ScreenCaptureService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForegroundNotification()
-        val resultCode = intent?.getIntExtra("RESULT_CODE", Activity.RESULT_CANCELED) ?: Activity.RESULT_CANCELED
-        val data: Intent? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            intent?.getParcelableExtra("DATA", Intent::class.java)
-        } else {
-            @Suppress("DEPRECATION")
-            intent?.getParcelableExtra("DATA")
-        }
+        try {
+            startForegroundNotification()
+            val resultCode = intent?.getIntExtra("RESULT_CODE", Activity.RESULT_CANCELED) ?: Activity.RESULT_CANCELED
+            val data: Intent? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent?.getParcelableExtra("DATA", Intent::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent?.getParcelableExtra("DATA")
+            }
 
-        if (resultCode == Activity.RESULT_OK && data != null) {
-            setupMediaProjection(resultCode, data)
-            showFloatingOverlay()
+            if (resultCode == Activity.RESULT_OK && data != null) {
+                setupMediaProjection(resultCode, data)
+                showFloatingOverlay()
+                logListener?.invoke("[成功] 录屏与悬浮窗已就绪，请切回游戏点“开始”！")
+            } else {
+                logListener?.invoke("[提示] 未获取到录屏授权数据。")
+                stopSelf()
+            }
+        } catch (e: Throwable) {
+            logListener?.invoke("[启动异常] ${e.javaClass.simpleName}: ${e.message}")
+            stopSelf()
         }
         return START_NOT_STICKY
     }
@@ -74,19 +85,34 @@ class ScreenCaptureService : Service() {
             .setContentText("悬浮窗已启动，切回游戏点击“开始”即可挂机")
             .setSmallIcon(R.drawable.ic_launcher)
             .build()
-        startForeground(1001, notification)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(1001, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        } else {
+            startForeground(1001, notification)
+        }
     }
 
     private fun setupMediaProjection(resultCode: Int, data: Intent) {
         val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         mediaProjection = mpm.getMediaProjection(resultCode, data)
 
+        // Android 14+ 必须先注册 Callback 才能调用 createVirtualDisplay
+        mediaProjection?.registerCallback(object : MediaProjection.Callback() {
+            override fun onStop() {
+                mainHandler.post {
+                    logListener?.invoke("[提示] 系统已停止录屏权限")
+                    stopSelf()
+                }
+            }
+        }, mainHandler)
+
         val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         val metrics = DisplayMetrics()
         @Suppress("DEPRECATION")
         wm.defaultDisplay.getRealMetrics(metrics)
-        val screenW = metrics.widthPixels
-        val screenH = metrics.heightPixels
+        val screenW = metrics.widthPixels.coerceAtLeast(1)
+        val screenH = metrics.heightPixels.coerceAtLeast(1)
         val density = metrics.densityDpi
 
         imageReader = ImageReader.newInstance(screenW, screenH, PixelFormat.RGBA_8888, 2)
@@ -98,16 +124,15 @@ class ScreenCaptureService : Service() {
                 val pixelStride = plane.pixelStride
                 val rowStride = plane.rowStride
                 val rowPadding = rowStride - pixelStride * screenW
-                val bmp = Bitmap.createBitmap(
-                    screenW + rowPadding / pixelStride,
-                    screenH,
-                    Bitmap.Config.ARGB_8888
-                )
+                val rawW = screenW + rowPadding / pixelStride
+                val bmp = Bitmap.createBitmap(rawW, screenH, Bitmap.Config.ARGB_8888)
                 bmp.copyPixelsFromBuffer(buffer)
-                val cropped = Bitmap.createBitmap(bmp, 0, 0, screenW, screenH)
+                val cropW = minOf(screenW, bmp.width)
+                val cropH = minOf(screenH, bmp.height)
+                val cropped = Bitmap.createBitmap(bmp, 0, 0, cropW, cropH)
                 if (bmp != cropped) bmp.recycle()
                 latestBitmap = cropped
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
             } finally {
                 img.close()
             }
@@ -125,7 +150,11 @@ class ScreenCaptureService : Service() {
         if (overlayView != null) return
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
 
-        val view = LayoutInflater.from(this).inflate(R.layout.floating_panel, null)
+        val themedContext = ContextThemeWrapper(
+            this,
+            com.google.android.material.R.style.Theme_MaterialComponents_Light_NoActionBar
+        )
+        val view = LayoutInflater.from(themedContext).inflate(R.layout.floating_panel, null)
         val tvStatus = view.findViewById<TextView>(R.id.tvFloatStatus)
         val btnToggle = view.findViewById<Button>(R.id.btnFloatToggle)
         val btnClose = view.findViewById<Button>(R.id.btnFloatClose)
@@ -149,7 +178,8 @@ class ScreenCaptureService : Service() {
                 btnToggle.backgroundTintList = ContextCompat.getColorStateList(this, R.color.btn_start)
             } else {
                 if (AutoClickAccessibilityService.instance == null) {
-                    tvStatus.text = "请先开启无障碍!"
+                    tvStatus.text = "无障碍未连接!"
+                    logListener?.invoke("[错误] 无障碍服务未连接，请重新开关一次无障碍权限")
                     return@setOnClickListener
                 }
                 eng.start(currentConfig)
@@ -215,7 +245,9 @@ class ScreenCaptureService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         engine?.stop()
-        overlayView?.let { windowManager?.removeView(it) }
+        overlayView?.let {
+            try { windowManager?.removeView(it) } catch (_: Throwable) {}
+        }
         overlayView = null
         virtualDisplay?.release()
         imageReader?.close()
